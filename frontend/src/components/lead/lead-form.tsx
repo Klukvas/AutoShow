@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { DemoFormId, DemoNotice, DemoSuccess } from '@/components/installation/demo-notice';
+import { useDemoDisclaimer } from '@/components/installation/demo-provider';
 import { Button } from '@/components/ui/button';
 import { LEAD_TYPE_EVENT, type LeadType } from '@/components/lead/lead-cta';
 import { cn } from '@/lib/cn';
@@ -71,6 +73,7 @@ function collectUtm(): Record<string, string> | undefined {
  */
 export function LeadForm({ listingId, variant = 'callback', messagePrefix }: LeadFormProps) {
   const t = useTranslations('lead');
+  const demo = useDemoDisclaimer();
   const [leadType, setLeadType] = useState<LeadType>(variant);
   const [status, setStatus] = useState<Status>('idle');
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -163,7 +166,7 @@ export function LeadForm({ listingId, variant = 'callback', messagePrefix }: Lea
           <span aria-hidden className="text-ok">
             ✓
           </span>
-          <p className="text-body-md font-medium text-ok">{t('success')}</p>
+          {demo ? <DemoSuccess /> : <p className="text-body-md font-medium text-ok">{t('success')}</p>}
         </div>
       </div>
     );
@@ -171,15 +174,20 @@ export function LeadForm({ listingId, variant = 'callback', messagePrefix }: Lea
 
   const sending = status === 'sending';
 
-  return (
+  const renderForm = (noticeId?: string) => (
     <form
+      aria-describedby={noticeId}
       ref={formRef}
       onSubmit={submit}
       noValidate
       className="rounded-card border border-line bg-surface p-6"
     >
       <h2 className="font-heading text-section font-medium text-ink">{t('title')}</h2>
-      <p className="mt-1 text-body-md text-ink-2">{t('subtitle')}</p>
+      {noticeId ? (
+        <DemoNotice variant="form" id={noticeId} />
+      ) : (
+        <p className="mt-1 text-body-md text-ink-2">{t('subtitle')}</p>
+      )}
 
       {/* Lead type segment */}
       <div
@@ -283,6 +291,8 @@ export function LeadForm({ listingId, variant = 'callback', messagePrefix }: Lea
       </div>
     </form>
   );
+
+  return demo ? <DemoFormId>{renderForm}</DemoFormId> : renderForm();
 }
 
 interface FieldProps {

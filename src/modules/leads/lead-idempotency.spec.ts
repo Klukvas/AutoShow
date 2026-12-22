@@ -55,6 +55,7 @@ function makeService(opts: { failIdempotencyRedis?: boolean } = {}) {
 
   const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
   Object.assign(svc, {
+    installation: { isEnabled: () => false },
     leads,
     listings,
     redis: { client: redisClient },

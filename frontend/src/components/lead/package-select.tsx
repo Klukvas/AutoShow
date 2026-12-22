@@ -1,5 +1,6 @@
 'use client';
 
+import { useDemoDisclaimer } from '@/components/installation/demo-provider';
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import type { PublicPlacementPackage } from '@/lib/api/types';
@@ -20,6 +21,7 @@ export function PackageSelect({
 }) {
   const t = useTranslations('sell');
   const id = useId();
+  const demo = useDemoDisclaimer();
 
   return (
     <div>
@@ -40,7 +42,7 @@ export function PackageSelect({
           </option>
         ))}
       </select>
-      {value && <p className="mt-1.5 text-sub text-ink-2">{t('packageNote')}</p>}
+      {!demo && value && <p className="mt-1.5 text-sub text-ink-2">{t('packageNote')}</p>}
     </div>
   );
 }

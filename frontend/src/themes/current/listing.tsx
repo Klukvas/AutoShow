@@ -1,3 +1,4 @@
+import { DemoNotice } from '@/components/installation/demo-notice';
 import { LEAD_FORM_ID } from '@/components/lead/lead-cta';
 import { LeadForm } from '@/components/lead/lead-form';
 import { Breadcrumbs } from '@/components/listing/breadcrumbs';
@@ -69,6 +70,7 @@ export function Listing({ model }: ListingProps) {
               <div className="tabular font-heading text-price-md font-medium text-ink">{price}</div>
               {priceNote && <p className="mt-0.5 text-sub text-ink-2">{priceNote}</p>}
             </div>
+            <DemoNotice variant="listing" />
             <KeySpecs listing={listing} t={t} />
           </div>
 

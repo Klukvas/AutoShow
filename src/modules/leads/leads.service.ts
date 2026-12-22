@@ -16,6 +16,7 @@ import type { AppConfig } from '../../config/config.module';
 import type { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { AdminUser } from '../admin-users/entities/admin-user.entity';
 import { AuditLogService } from '../audit/audit-log.service';
+import { InstallationService } from '../installation/installation.service';
 import { NotificationService } from '../notifications/notification.service';
 import { Listing } from '../listings/entities/listing.entity';
 import type { PlacementPackage } from '../placement-packages/entities/placement-package.entity';
@@ -64,6 +65,7 @@ export class LeadsService {
     private readonly notifications: NotificationService,
     private readonly placementPackages: PlacementPackagesService,
     private readonly audit: AuditLogService,
+    private readonly installation: InstallationService,
     @Inject('APP_CONFIG') private readonly config: AppConfig,
   ) {}
 
@@ -84,6 +86,11 @@ export class LeadsService {
         id: randomUUID(),
         status: 'new',
       };
+    }
+
+    if (this.installation.isEnabled('demoDisclaimer')) {
+      this.logger.log('Demo lead accepted without storage or notification');
+      return { id: randomUUID(), status: 'new' };
     }
 
     // Claim before the rate limiter: a repeat of an accepted submission must

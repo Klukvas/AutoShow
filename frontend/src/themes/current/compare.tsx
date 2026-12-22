@@ -1,5 +1,6 @@
 'use client';
 
+import { useDemoDisclaimer } from '@/components/installation/demo-provider';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { catalogLabel } from '@/lib/catalog-label';
@@ -39,6 +40,7 @@ function comparisonToShow(state: CompareState): Comparison | null {
 export function Compare({ model }: CompareProps) {
   const { t, state, retry, removeCar, setShowingOnlyDifferences } = model;
   const comparison = comparisonToShow(state);
+  const demo = useDemoDisclaimer();
   return (
     <div className="mx-auto max-w-[1200px] px-5 py-8 md:px-8 md:py-10">
       <h1 className="mb-6 font-heading text-title-lg font-medium text-ink">{t('title')}</h1>
@@ -110,7 +112,7 @@ export function Compare({ model }: CompareProps) {
             )}
           </div>
           <section className="mt-10 max-w-[640px]">
-            <p className="mb-3 text-body-md text-ink-2">{t('leadIntro')}</p>
+            {!demo && <p className="mb-3 text-body-md text-ink-2">{t('leadIntro')}</p>}
             <LeadForm messagePrefix={comparison.leadSummary} />
           </section>
         </>

@@ -26,26 +26,55 @@ describe('Installation contract', () => {
       installationId: 'autoflow',
       themeId: 'current',
       fontPreset: 'default',
-      features: { reviews: true },
+      features: { reviews: true, demoDisclaimer: false },
     });
     expect(Object.isFrozen(service.publicConfig.features)).toBe(true);
     expect(JSON.stringify(service.publicConfig)).not.toMatch(
       /SECRET|PASSWORD|DB_|S3_|MONOBANK|telegram/,
     );
   });
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['dealer-a', true],
+    ['dealer-b', false],
+  ] as const)('computes demo mode for target %s', (target, expected) => {
+    const config = validateEnv({
+      ...example,
+      INSTALLATION_ID: 'dealer-a',
+      DEMO_DISCLAIMER_INSTALLATION_ID: target,
+    });
+    expect(new InstallationService(config).publicConfig.features.demoDisclaimer).toBe(expected);
+  });
+  it.each([undefined, ''])('never matches an implicit installation ID (%s)', (id) => {
+    expect(() =>
+      validateEnv({
+        ...example,
+        INSTALLATION_ID: id,
+        DEMO_DISCLAIMER_INSTALLATION_ID: 'autoflow',
+      }),
+    ).toThrow(/INSTALLATION_ID: is required/);
+  });
   it('keeps two operator configurations independent', () => {
     const first = new InstallationService(
       validateEnv({
         ...example,
         INSTALLATION_ID: 'dealer-a',
+        DEMO_DISCLAIMER_INSTALLATION_ID: 'dealer-a',
         FEATURE_REVIEWS: 'false',
         STOREFRONT_THEME: 'compact',
         STOREFRONT_FONT_PRESET: 'system',
       }),
     );
     const second = new InstallationService(
-      validateEnv({ ...example, INSTALLATION_ID: 'dealer-b' }),
+      validateEnv({
+        ...example,
+        INSTALLATION_ID: 'dealer-b',
+        DEMO_DISCLAIMER_INSTALLATION_ID: 'dealer-a',
+      }),
     );
+    expect(first.publicConfig.features.demoDisclaimer).toBe(true);
+    expect(second.publicConfig.features.demoDisclaimer).toBe(false);
     expect(first.publicConfig.features.reviews).toBe(false);
     expect(first.publicConfig.themeId).toBe('compact');
     expect(second.publicConfig.features.reviews).toBe(true);
@@ -56,6 +85,7 @@ describe('Installation contract', () => {
     { STOREFRONT_THEME: 'custom' },
     { STOREFRONT_FONT_PRESET: 'url(https://evil)' },
     { INSTALLATION_ID: '../other' },
+    { INSTALLATION_ID: 'dealer-a', DEMO_DISCLAIMER_INSTALLATION_ID: '../other' },
     { APP_VERSION: 'invalid version' },
   ])('rejects malformed operator input %j', (override) => {
     expect(() => validateEnv({ ...example, ...override })).toThrow();
@@ -78,7 +108,12 @@ describe.each([true, false])('Reviews API operator flag enabled=%s', (enabled) =
         InstallationService,
         {
           provide: 'APP_CONFIG',
-          useValue: validateEnv({ ...example, FEATURE_REVIEWS: String(enabled) }),
+          useValue: validateEnv({
+            ...example,
+            INSTALLATION_ID: 'demo',
+            DEMO_DISCLAIMER_INSTALLATION_ID: 'demo',
+            FEATURE_REVIEWS: String(enabled),
+          }),
         },
         { provide: ReviewsService, useValue: reviews },
         {
@@ -110,7 +145,7 @@ describe.each([true, false])('Reviews API operator flag enabled=%s', (enabled) =
   });
   it('serves only the safe public DTO', async () => {
     const res = await request(app.getHttpServer()).get('/installation').expect(200);
-    expect(res.body.features.reviews).toBe(enabled);
+    expect(res.body.features).toEqual({ reviews: enabled, demoDisclaimer: true });
     expect(Object.keys(res.body).sort()).toEqual([
       'features',
       'fontPreset',
