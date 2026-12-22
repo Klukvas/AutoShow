@@ -1,8 +1,13 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { useDemoDisclaimer } from './demo-provider';
+
+const studioUrls = {
+  en: 'https://flux-lab.dev/en/projects/autoflow',
+  uk: 'https://flux-lab.dev/uk/projects/autoflow',
+} as const;
 
 type DemoNoticeProps =
   | { variant: 'bar' | 'listing' | 'footer' }
@@ -14,10 +19,12 @@ export function DemoNotice(props: DemoNoticeProps) {
 
 function EnabledNotice(props: DemoNoticeProps) {
   const t = useTranslations('demo');
+  const locale = useLocale();
+
   function studioLink() {
     return (
       <a
-        href="https://fluxlab.dev"
+        href={locale === 'en' ? studioUrls.en : studioUrls.uk}
         target="_blank"
         rel="noopener noreferrer"
         className="focus-ring text-ink underline underline-offset-4"
