@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { DemoForm, DemoSuccess } from '@/components/installation/demo-notice';
+import { useDemoDisclaimer } from '@/components/installation/demo-provider';
 import { Button } from '@/components/ui/button';
 import { HoneypotField, LeadField } from '@/components/lead/field';
 import { ApiClientError } from '@/lib/api/client';
@@ -36,6 +38,7 @@ interface CreditCalculatorProps {
 /** Handoff-consistent card: sliders → monthly payment → "buy on credit" lead. */
 export function CreditCalculator({ listingId, priceAmount, currency }: CreditCalculatorProps) {
   const t = useTranslations('credit');
+  const demo = useDemoDisclaimer();
   const price = Number(priceAmount);
   const [downShare, setDownShare] = useState<number>(0.3);
   const [term, setTerm] = useState<number>(36);
@@ -106,6 +109,7 @@ export function CreditCalculator({ listingId, priceAmount, currency }: CreditCal
       });
   };
 
+  const Form = demo ? DemoForm : 'form';
   return (
     <div className="rounded-card border border-line bg-surface p-6">
       <h2 className="font-heading text-section font-medium text-ink">{t('title')}</h2>
@@ -175,10 +179,10 @@ export function CreditCalculator({ listingId, priceAmount, currency }: CreditCal
           <span aria-hidden className="text-ok">
             ✓
           </span>
-          <p className="text-body-md font-medium text-ok">{t('success')}</p>
+          {demo ? <DemoSuccess /> : <p className="text-body-md font-medium text-ok">{t('success')}</p>}
         </div>
       ) : formOpen ? (
-        <form ref={formRef} onSubmit={submit} noValidate className="mt-4 flex flex-col gap-3.5">
+        <Form ref={formRef} onSubmit={submit} noValidate className="mt-4 flex flex-col gap-3.5">
           <LeadField name="name" label={t('name')} required autoComplete="name" />
           <LeadField
             name="phone"
@@ -212,7 +216,7 @@ export function CreditCalculator({ listingId, priceAmount, currency }: CreditCal
           <Button type="submit" variant="primary" size="lg" disabled={status === 'sending'}>
             {status === 'sending' ? t('sending') : t('submitRequest')}
           </Button>
-        </form>
+        </Form>
       ) : (
         <Button
           type="button"

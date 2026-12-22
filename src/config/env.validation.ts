@@ -34,10 +34,17 @@ export enum StorefrontFont {
   System = 'system',
 }
 
+const installationIdPattern = /^[a-z0-9][a-z0-9-]{0,62}$/;
+
 export class EnvSchema {
   @IsString()
-  @Matches(/^[a-z0-9][a-z0-9-]{0,62}$/)
+  @Matches(installationIdPattern)
   INSTALLATION_ID: string = 'autoflow';
+
+  @IsOptional()
+  @IsString()
+  @Matches(installationIdPattern)
+  DEMO_DISCLAIMER_INSTALLATION_ID?: string;
 
   @IsString()
   @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/)
@@ -387,6 +394,12 @@ export function validateEnv(raw: Record<string, unknown>): EnvSchema {
       .map((e) => `${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`)
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${formatted}`);
+  }
+
+  if (instance.DEMO_DISCLAIMER_INSTALLATION_ID !== undefined) {
+    requireKeys('DEMO_DISCLAIMER_INSTALLATION_ID is set', [
+      ['INSTALLATION_ID', coerced.INSTALLATION_ID],
+    ]);
   }
 
   if (instance.PHOTO_AI_ENCRYPTION_KEY) {

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { SELL_FORM_ID } from '@/components/home/package-pick';
+import { SellCarCopy } from '@/components/installation/demo-notice';
 import { SellCarForm } from '@/components/lead/sell-car-form';
 import { ScrollReveal } from '@/components/motion/scroll-reveal';
 import type { PublicPlacementPackage } from '@/lib/api/types';
@@ -11,7 +12,7 @@ import type { PublicPlacementPackage } from '@/lib/api/types';
 export async function SellCarSection({ packages }: { packages: PublicPlacementPackage[] }) {
   const t = await getTranslations('sell');
   const steps = [
-    { title: t('step1Title'), body: t('step1Body') },
+    { title: t('step1Title'), body: <SellCarCopy step>{t('step1Body')}</SellCarCopy> },
     { title: t('step2Title'), body: t('step2Body') },
     { title: t('step3Title'), body: t('step3Body') },
   ];
@@ -46,7 +47,9 @@ export async function SellCarSection({ packages }: { packages: PublicPlacementPa
         <ScrollReveal>
           <div id={SELL_FORM_ID} className="home-sell-form">
             <h3 className="font-heading text-section font-bold text-ink">{t('formTitle')}</h3>
-            <p className="mb-5 mt-1 text-sub text-ink-2">{t('formSubtitle')}</p>
+            <SellCarCopy>
+              <p className="mb-5 mt-1 text-sub text-ink-2">{t('formSubtitle')}</p>
+            </SellCarCopy>
             <SellCarForm packages={packages} />
           </div>
         </ScrollReveal>

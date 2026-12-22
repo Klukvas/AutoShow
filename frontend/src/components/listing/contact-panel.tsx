@@ -1,3 +1,4 @@
+import { DemoNotice } from '@/components/installation/demo-notice';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { LeadCtaButton } from '@/components/lead/lead-cta';
@@ -49,6 +50,7 @@ export function ContactPanel({ listing, branding }: ContactPanelProps) {
       </div>
       {priceNote && <p className="mt-1 text-sub text-ink-2">{priceNote}</p>}
       <p className="mt-2 text-sub font-medium text-ink-2">{sellerLine}</p>
+      <DemoNotice variant="listing" />
 
       <div className="mt-5 space-y-2.5">
         {phoneHref && (

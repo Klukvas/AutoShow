@@ -674,6 +674,7 @@ html.lenis body {
 .home-step-number { flex-shrink: 0; width: 32px; padding-top: 2px; color: rgb(var(--lot-gold)); font-size: 20px; font-weight: 300; }
 .home-sell-form { border-left: 1px solid rgb(var(--line-strong)); padding-left: 40px; scroll-margin-top: 30px; }
 .homepage-cinematic .af-cta { letter-spacing: 0; box-shadow: none; }
+.home-sell-form form[aria-describedby] > p:first-child { margin: 0.25rem 0 1.25rem; }
 .home-sell-form .af-cta, .home-mobile-menu .af-cta { background: #f3f3ef; border-color: #f3f3ef; color: #111b23; font-weight: 500; }
 .home-sell-form .af-cta:hover, .home-mobile-menu .af-cta:hover { background: #dce4e7; border-color: #dce4e7; }
 .homepage-cinematic > footer { background: rgb(var(--bg)); }
@@ -754,6 +755,16 @@ html.lenis body {
    button + 1px border + a 15px gap; its bottom padding is added the same way
    the bar computes it. The query is the exact complement of Tailwind's md. */
 @media not all and (min-width: 768px) {
+  /* Reserve space after the demo colophon for the CTA and a wrapping tray. */
+  body:has([data-mobile-cta-bar]) footer:has([data-demo-footer]) {
+    padding-bottom: calc(5rem + max(12px, env(safe-area-inset-bottom)));
+  }
+  body:has(.compare-tray) footer:has([data-demo-footer]) {
+    padding-bottom: calc(7rem + max(1rem, env(safe-area-inset-bottom)));
+  }
+  body:has([data-mobile-cta-bar]):has(.compare-tray) footer:has([data-demo-footer]) {
+    padding-bottom: calc(12rem + max(12px, env(safe-area-inset-bottom)));
+  }
   body:has([data-mobile-cta-bar]) .compare-tray {
     bottom: calc(5rem + max(12px, env(safe-area-inset-bottom)));
   }

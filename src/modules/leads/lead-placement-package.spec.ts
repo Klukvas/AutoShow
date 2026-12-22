@@ -15,6 +15,7 @@ function makeService(published: Record<string, unknown> | null) {
   const placementPackages = { findPublished: jest.fn().mockResolvedValue(published) };
   const notifications = { enqueue: jest.fn().mockResolvedValue(undefined) };
   Object.assign(svc, {
+    installation: { isEnabled: () => false },
     leads,
     placementPackages,
     notifications,

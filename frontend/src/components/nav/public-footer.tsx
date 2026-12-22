@@ -1,3 +1,4 @@
+import { DemoNotice } from '@/components/installation/demo-notice';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ShowroomMap } from '@/components/home/showroom-map';
@@ -115,6 +116,8 @@ export async function PublicFooter({ branding }: PublicFooterProps) {
           </ul>
         </div>
       </div>
+
+      <DemoNotice variant="footer" />
 
       {/* Colophon — set in type */}
       <div className="border-t border-line">

@@ -5,6 +5,9 @@ import { z } from 'zod';
 export const installationSchema = z.object({
   installationId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/),
   fontPreset: z.enum(['default', 'system']),
-  features: z.object({ reviews: z.boolean() }),
+  features: z.object({
+    reviews: z.boolean(),
+    demoDisclaimer: z.boolean().default(false),
+  }),
 });
 export type PublicInstallation = z.infer<typeof installationSchema>;

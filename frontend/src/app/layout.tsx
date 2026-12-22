@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { clientMessages } from '@/i18n/client-messages';
+import { getInstallation } from '@/lib/installation/server';
 import { fontDisplay, fontSans } from '@/lib/fonts';
 import { getSiteBranding } from '@/lib/branding/resolve';
 import { brandingThemeCss } from '@/lib/branding/theme';
@@ -48,10 +50,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Resolve locale alongside branding/messages — propagated to both <html lang>
   // and NextIntlClientProvider so client components never fall back to the
   // server-side default during hydration.
-  const [branding, messages, locale] = await Promise.all([
+  const [branding, messages, locale, installation] = await Promise.all([
     getSiteBranding(),
     getMessages(),
     getLocale(),
+    getInstallation().catch(() => null),
   ]);
   const themeCss = brandingThemeCss(branding);
 
@@ -71,7 +74,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       {/* suppressHydrationWarning: browser extensions (Grammarly etc.) inject
           data-* attributes into <body> before hydration — not our markup. */}
       <body className="platform-cinematic bg-bg text-ink antialiased" suppressHydrationWarning>
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider
+          locale={locale}
+          messages={clientMessages(messages, installation?.features.demoDisclaimer)}
+        >
           <MotionProvider>{children}</MotionProvider>
         </NextIntlClientProvider>
       </body>

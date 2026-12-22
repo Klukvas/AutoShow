@@ -1,4 +1,15 @@
 {
+  "demo": {
+    "bar": "This is a demo. Cars aren’t for sale.",
+    "barCta": "Want a website like this? → fluxlab.dev",
+    "listing": "This is a sample listing. The car isn’t for sale; forms work in demo mode.",
+    "design": "We’ll design a site in your dealership’s style — it can look completely different.",
+    "order": "Get your website at fluxlab.dev",
+    "form": "This is a demo form: your request isn’t stored or sent anywhere.",
+    "success": "Demo request sent. Thanks for trying it out!",
+    "sellStep": "Use made-up details to describe the car.",
+    "newTab": "Opens in a new tab"
+  },
   "nav": {
     "catalog": "Catalog",
     "about": "About",

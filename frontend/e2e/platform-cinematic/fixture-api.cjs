@@ -71,6 +71,12 @@ const server = http.createServer((req, res) => {
     '/api/admin/reviews': reviews.map((review,index)=>({ ...review, position:index, isPublished:true, createdAt:'2026-10-14T12:00:00Z' })),
     '/api/admin/collections':collections, '/api/admin/catalog/tags':[ref('obmin','Обмін')],
     '/api/admin/branding':branding, '/api/admin/audit': { items:[{ id:'fixture-audit', actorId:adminUser.id, actorRole:'admin', action:'listing_update', entityType:'listing', entityId:adminListings[0].id, createdAt:'2026-10-14T12:00:00Z', metadata:{} }], nextCursor:null },
+    '/api/installation': {
+      installationId: 'fixture',
+      themeId: 'current',
+      fontPreset: 'default',
+      features: { reviews: true, demoDisclaimer: process.env.FIXTURE_DEMO_DISCLAIMER === 'true' },
+    },
     '/api/branding': branding, '/api/listings': { items: listings, total: listings.length, nextCursor: null },
     '/api/collections': collections, '/api/reviews': reviews, '/api/stats': { available: 4, sold: 12, views: 240 },
     '/api/catalog/makes': [ref('bmw', 'BMW'), ref('audi', 'Audi')], '/api/catalog/models': examples.map(([make,makeName,model,modelName]) => ({ ...ref(model,modelName), makeId: make })),

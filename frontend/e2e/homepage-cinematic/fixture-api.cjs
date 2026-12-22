@@ -49,6 +49,12 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'image/jpeg' }); fs.createReadStream(path.join(assets, file)).pipe(res); return;
   }
   const endpoints = {
+    '/api/installation': {
+      installationId: 'fixture',
+      themeId: 'current',
+      fontPreset: 'default',
+      features: { reviews: true, demoDisclaimer: process.env.FIXTURE_DEMO_DISCLAIMER === 'true' },
+    },
     '/api/branding': branding, '/api/listings': { items: listings, total: listings.length, nextCursor: null },
     '/api/collections': collections, '/api/reviews': reviews, '/api/stats': { available: 4, sold: 12, views: 240 },
     '/api/catalog/makes': [ref('bmw', 'BMW'), ref('audi', 'Audi')], '/api/catalog/models': [],

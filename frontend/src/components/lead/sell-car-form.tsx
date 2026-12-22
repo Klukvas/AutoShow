@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { DemoForm, DemoSuccess } from '@/components/installation/demo-notice';
+import { useDemoDisclaimer } from '@/components/installation/demo-provider';
 import { Button } from '@/components/ui/button';
 import { PACKAGE_PICK_EVENT } from '@/components/home/package-pick';
 import { HoneypotField, LeadField } from '@/components/lead/field';
@@ -40,6 +42,7 @@ const NO_PACKAGES: PublicPlacementPackage[] = [];
  */
 export function SellCarForm({ packages = NO_PACKAGES }: { packages?: PublicPlacementPackage[] }) {
   const t = useTranslations('sell');
+  const demo = useDemoDisclaimer();
   const [status, setStatus] = useState<Status>('idle');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [packageId, setPackageId] = useState('');
@@ -135,15 +138,16 @@ export function SellCarForm({ packages = NO_PACKAGES }: { packages?: PublicPlace
         <span aria-hidden className="text-ok">
           ✓
         </span>
-        <p className="text-body-md font-medium text-ok">{t('success')}</p>
+        {demo ? <DemoSuccess /> : <p className="text-body-md font-medium text-ok">{t('success')}</p>}
       </div>
     );
   }
 
   const sending = status === 'sending';
 
+  const Form = demo ? DemoForm : 'form';
   return (
-    <form ref={formRef} onSubmit={submit} noValidate>
+    <Form ref={formRef} onSubmit={submit} noValidate>
       {packages.length > 0 && (
         <div className="mb-4">
           <PackageSelect packages={packages} value={packageId} onChange={setPackageId} />
@@ -195,6 +199,6 @@ export function SellCarForm({ packages = NO_PACKAGES }: { packages?: PublicPlace
           {sending ? t('sending') : t('submit')}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }
