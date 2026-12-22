@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import messages from '../../../messages/en.json';
+import ru from '../../../messages/ru.json';
+import uk from '../../../messages/uk.json';
 import { LeadForm } from '../lead/lead-form';
 import { PackageSelect } from '../lead/package-select';
 import { SellCarForm } from '../lead/sell-car-form';
@@ -10,13 +12,18 @@ import { DemoNotice, DemoSuccess } from './demo-notice';
 import { DemoProvider } from './demo-provider';
 
 const h = React.createElement;
+const catalogs = { en: messages, ru, uk };
 
 function render(enabled: boolean, ...children: React.ReactNode[]) {
+  return renderForLocale('en', enabled, ...children);
+}
+
+function renderForLocale(locale: keyof typeof catalogs, enabled: boolean, ...children: React.ReactNode[]) {
   return renderToStaticMarkup(
     h(NextIntlClientProvider, {
-      locale: 'en',
+      locale,
       timeZone: 'UTC',
-      messages,
+      messages: catalogs[locale],
       children: h(DemoProvider, { enabled, children: h(React.Fragment, null, ...children) }),
     }),
   );
@@ -38,22 +45,31 @@ describe('demo disclaimer', () => {
       h(SellCarForm, {}),
     );
     for (const copy of Object.values(messages.demo)) expect(html).not.toContain(copy);
-    expect(html).not.toContain('fluxlab.dev');
+    expect(html).not.toContain('flux-lab.dev');
     expect(html).not.toContain('aria-describedby');
     expect(html).toContain(renderToStaticMarkup(messages.lead.subtitle));
   });
 
-  it.each(['bar', 'footer'] as const)('links to the studio in the %s', (variant) => {
-    const html = render(true, h(DemoNotice, { variant }));
-    expect(html).toContain(variant === 'bar' ? messages.demo.bar : messages.demo.design);
-    const link = html.match(/<a .*?<\/a>/)?.[0];
-    expect(link).toContain('href="https://fluxlab.dev"');
-    expect(link).toContain('target="_blank"');
-    expect(link).toContain('rel="noopener noreferrer"');
-    expect(link).toContain('focus-ring');
-    expect(link).toContain('underline');
-    expect(link).toContain(variant === 'bar' ? messages.demo.barCta : messages.demo.order);
-    expect(link).toContain(`class="sr-only"> (${messages.demo.newTab})`);
+  describe.each([
+    ['uk', 'uk'],
+    ['ru', 'uk'],
+    ['en', 'en'],
+  ] as const)('locale %s', (locale, studioLocale) => {
+    const { demo } = catalogs[locale];
+
+    it.each(['bar', 'footer'] as const)('links to the studio in the %s', (variant) => {
+      const html = renderForLocale(locale, true, h(DemoNotice, { variant }));
+      expect(html).toContain(variant === 'bar' ? demo.bar : demo.design);
+      const link = html.match(/<a .*?<\/a>/)?.[0];
+      expect(link).toContain(`href="https://flux-lab.dev/${studioLocale}/projects/autoflow"`);
+      expect(link).toContain('flux-lab.dev');
+      expect(link).toContain('target="_blank"');
+      expect(link).toContain('rel="noopener noreferrer"');
+      expect(link).toContain('focus-ring');
+      expect(link).toContain('underline');
+      expect(link).toContain(variant === 'bar' ? demo.barCta : demo.order);
+      expect(link).toContain(`class="sr-only"> (${demo.newTab})`);
+    });
   });
 
   it('describes each form with its own notice and announces success', () => {
