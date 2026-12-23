@@ -70,17 +70,29 @@ describe('brandingThemeCss', () => {
   it('emits RGB-channel accent declarations for both themes, never leaks markup', () => {
     const css = brandingThemeCss({ ...base, primaryColor: '#fff</style>' });
     // primaryColor is malformed → accent falls back to #2E53E6; accentColor stays valid.
-    expect(css).toContain(':root{--accent:46 83 230;--accent-hover:171 205 239;}');
+    expect(css).toContain(':root{--accent:46 83 230;--accent-hover:171 205 239;--on-brand:');
     expect(css).toContain("[data-theme='dark']{--accent:");
     expect(css).not.toContain('</style>');
   });
 
   it('dark block lifts a dark brand accent above the lightness floor', () => {
     const css = brandingThemeCss({ ...base, primaryColor: '#DA291C', accentColor: '#B21F15' });
-    expect(css).toContain(':root{--accent:218 41 28;--accent-hover:178 31 21;}');
+    expect(css).toContain(':root{--accent:218 41 28;--accent-hover:178 31 21;--on-brand:255 255 255;}');
     const darkAccent = css.match(/\[data-theme='dark'\]\{--accent:(\d+ \d+ \d+);/)?.[1];
     expect(darkAccent).toBeDefined();
     const [r] = darkAccent!.split(' ').map(Number);
     expect(r).toBeGreaterThan(218); // red channel lifted vs #DA291C
+  });
+
+  it('declares a readable --on-brand (and leaves --on-accent alone) for both colour modes, from measured contrast', () => {
+    const yellow = brandingThemeCss({ ...base, primaryColor: '#FFD600', accentColor: '#F2C900' });
+    // Light mode: white on yellow is ~1.4:1, so the dark ink takes over.
+    expect(yellow).toContain('--on-brand:17 27 35;}');
+    const blue = brandingThemeCss({ ...base, primaryColor: '#2E53E6', accentColor: '#2340C0' });
+    expect(blue).toMatch(/^:root\{[^}]*--on-brand:255 255 255;\}/);
+  });
+
+  it('never overrides --on-accent, which existing surfaces already paint', () => {
+    expect(brandingThemeCss(base)).not.toContain('--on-accent');
   });
 });

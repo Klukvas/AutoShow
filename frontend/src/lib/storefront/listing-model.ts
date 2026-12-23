@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { ApiClientError } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import { getSiteBranding } from '@/lib/branding/resolve';
+import { loadSimilarListings } from './similar-listings';
 import {
   AVAILABILITY_LABEL_KEYS,
   acceptsLeads,
@@ -35,6 +36,7 @@ export async function getListingModel(slug: string) {
     getLocale(),
   ]);
   if (!listing) return null;
+  const similar = await loadSimilarListings(publicApi, listing);
 
   const baseCurrency = branding?.defaultCurrency;
   const availability = listingAvailability(listing.status);
@@ -43,6 +45,8 @@ export async function getListingModel(slug: string) {
   return {
     t,
     listing,
+    /** Same-make cars, a failed request leaves it empty. */
+    similar,
     branding,
     baseCurrency,
     subLine: listingSubLine(listing, locale),
