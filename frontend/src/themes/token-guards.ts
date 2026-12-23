@@ -237,44 +237,6 @@ export const SHARED_PREFIXES_FOR_RESTRICTED_THEMES: readonly string[] = [
   '@/themes/contract',
 ];
 
-/**
- * Stub leftovers that are tolerated until package B replaces the `compact` stub, which
- * re-exports `current` and reuses its card. Each entry must still be needed (the folder
- * test fails on an unused one), so deleting a stub file forces deleting its entry.
- * REMOVE THIS LIST IN PACKAGE B.
- */
-export type StubAllowance = Readonly<{
-  theme: string;
-  /** Path of the importing file, relative to src/, without extension. */
-  file: string;
-  /** The `@/…` path it may import. */
-  imports: string;
-}>;
-
-export const STUB_ALLOWANCES: readonly StubAllowance[] = [
-  ...[
-    'about',
-    'catalog',
-    'collection',
-    'compare',
-    'contacts',
-    'favorites',
-    'fonts',
-    'home',
-    'listing',
-    'shell',
-  ].map((module) => ({
-    theme: 'compact',
-    file: `themes/compact/${module}`,
-    imports: `@/themes/current/${module}`,
-  })),
-  {
-    theme: 'compact',
-    file: 'themes/compact/inventory-card',
-    imports: '@/components/listing/listing-card',
-  },
-];
-
 const isOrIsUnder = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
 
 export type ThemeFile = Readonly<{
@@ -295,13 +257,6 @@ export function otherThemeOf(
   );
 }
 
-const withoutExtension = (path: string) => path.replace(/\.[a-z]+$/, '');
-
-export const isAllowedStub = ({ theme, file }: ThemeFile, imported: string): boolean =>
-  STUB_ALLOWANCES.some(
-    (entry) => entry.theme === theme && entry.file === file && withoutExtension(imported) === entry.imports,
-  );
-
 /**
  * What is wrong with one load (TS import or CSS `@import`) made by a theme's file.
  * `imported` is the `@/…` path, or the bare package name.
@@ -314,7 +269,6 @@ export function themeImportProblem(
   if (hasDotSegments(imported)) {
     return `${file} imports ${imported}: an @/ path with . or .. segments can reach any folder`;
   }
-  if (isAllowedStub({ theme, file }, imported)) return undefined;
   const other = otherThemeOf(imported, theme, themeFolders);
   if (other) return `${file} imports ${imported}: the ${other} theme (themes may not share code)`;
   if (UNRESTRICTED_THEMES.includes(theme)) return undefined;
@@ -329,19 +283,15 @@ export function themeImportProblem(
     : `${file} imports ${imported}: only shared models, hooks, primitives and non-visual helpers are allowed in ${theme}`;
 }
 
-/** Allowances that no file of the theme uses any more, for the test that makes B delete them. */
+/**
+ * Compatibility shim, not a guard: package B removed the compact stub and every stub
+ * allowance, so none can be unused. It stays only because theme-folders.test.ts still
+ * imports it; delete it together with that test when the packages are integrated.
+ */
 export function unusedStubAllowances(
-  used: readonly { theme: string; file: string; imported: string }[],
-): readonly StubAllowance[] {
-  return STUB_ALLOWANCES.filter(
-    (entry) =>
-      !used.some(
-        (use) =>
-          use.theme === entry.theme &&
-          use.file === entry.file &&
-          withoutExtension(use.imported) === entry.imports,
-      ),
-  );
+  _loads: readonly { theme: string; file: string; imported: string }[],
+): readonly never[] {
+  return [];
 }
 
 /**
