@@ -54,6 +54,9 @@
   --accent: 46 83 230; /* #2E53E6 */
   --accent-hover: 35 64 192; /* #2340C0 */
   --on-accent: 255 255 255;
+  /* Text on the dealer's brand colour, from measured contrast (lib/branding/contrast);
+     the SSR branding CSS replaces it per installation and colour mode. */
+  --on-brand: 255 255 255;
 
   /* Focus ring — teal, intentionally separate from accent */
   --focus: 14 158 158; /* #0E9E9E */

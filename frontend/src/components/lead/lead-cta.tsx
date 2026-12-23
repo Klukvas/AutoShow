@@ -2,13 +2,11 @@
 
 import { Button } from '@/components/ui/button';
 import type { CreateLeadBody } from '@/lib/api/types';
+import { LEAD_FORM_ID, LEAD_TYPE_EVENT } from '@/lib/storefront-behavior/events';
 
 export type LeadType = CreateLeadBody['type'];
 
-/** Custom event carrying the requested lead type to the on-page form. */
-export const LEAD_TYPE_EVENT = 'af:lead-type';
-/** DOM id the CTA buttons scroll to (the lead form section). */
-export const LEAD_FORM_ID = 'lead';
+export { LEAD_FORM_ID, LEAD_TYPE_EVENT };
 
 /**
  * Contact-panel CTA that preselects a lead type in the on-page form and
@@ -35,6 +33,13 @@ export function LeadCtaButton({
       behavior: reduce ? 'instant' : 'smooth',
       block: 'start',
     });
+    // The form re-renders with the new type first; then focus its selected radio, so
+    // keyboard users land in the form instead of tabbing on past it.
+    window.setTimeout(() => {
+      document
+        .querySelector<HTMLElement>(`#${LEAD_FORM_ID} [role="radio"][aria-checked="true"]`)
+        ?.focus({ preventScroll: true });
+    }, 0);
   };
 
   return (
