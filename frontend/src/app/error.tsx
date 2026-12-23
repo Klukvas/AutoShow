@@ -1,7 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { isAdminPath } from '@/components/theme/admin-path';
+import { EnsureThemeAttribute } from '@/components/theme/ensure-theme-attribute';
 import { StorefrontFallback } from '@/components/theme/storefront-fallback';
 import { Button } from '@/components/ui/button';
 
@@ -28,6 +31,9 @@ import { Button } from '@/components/ui/button';
  * issuing a new RSC request, so a server-side throw in `(public)/layout.tsx`
  * would replay the same failure even after the API has recovered. Only a
  * fresh document — and with it a new RSC render on the server — can succeed.
+ *
+ * Under /admin the storefront theme wrapper is skipped so the admin keeps its cinematic
+ * look in every build; only the saved light/dark mode is applied.
  */
 export default function AppError(
   {
@@ -38,30 +44,39 @@ export default function AppError(
   },
 ) {
   const t = useTranslations('errors');
+  const pathname = usePathname();
 
-  return (
-    <StorefrontFallback>
-      <main className="grid min-h-dvh place-items-center bg-bg px-5 text-ink">
-        <div role="alert" className="mx-auto flex max-w-lg flex-col items-center py-16 text-center">
-          <span
-            aria-hidden
-            className="flex h-14 w-14 items-center justify-center rounded-input bg-danger-bg text-xl font-medium text-danger"
-          >
-            !
-          </span>
-          <h1 className="mt-5 font-heading text-section font-medium text-ink">{t('title')}</h1>
-          <p className="mt-1.5 text-body-md text-ink-2">{t('body')}</p>
-          <Button variant="solid" className="mt-6" onClick={() => window.location.reload()}>
-            {t('retry')}
-          </Button>
-          <Link
-            href="/"
-            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-input px-2 text-body-md font-medium text-ink-2 underline decoration-line-input underline-offset-4 transition-colors hover:text-ink focus-ring"
-          >
-            {t('backHome')}
-          </Link>
-        </div>
-      </main>
-    </StorefrontFallback>
+  const content = (
+    <main className="grid min-h-dvh place-items-center bg-bg px-5 text-ink">
+      <div role="alert" className="mx-auto flex max-w-lg flex-col items-center py-16 text-center">
+        <span
+          aria-hidden
+          className="flex h-14 w-14 items-center justify-center rounded-input bg-danger-bg text-xl font-medium text-danger"
+        >
+          !
+        </span>
+        <h1 className="mt-5 font-heading text-section font-medium text-ink">{t('title')}</h1>
+        <p className="mt-1.5 text-body-md text-ink-2">{t('body')}</p>
+        <Button variant="solid" className="mt-6" onClick={() => window.location.reload()}>
+          {t('retry')}
+        </Button>
+        <Link
+          href="/"
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-input px-2 text-body-md font-medium text-ink-2 underline decoration-line-input underline-offset-4 transition-colors hover:text-ink focus-ring"
+        >
+          {t('backHome')}
+        </Link>
+      </div>
+    </main>
   );
+
+  if (isAdminPath(pathname)) {
+    return (
+      <>
+        <EnsureThemeAttribute />
+        {content}
+      </>
+    );
+  }
+  return <StorefrontFallback>{content}</StorefrontFallback>;
 }

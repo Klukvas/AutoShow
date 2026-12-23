@@ -3,8 +3,8 @@
 import { useLayoutEffect } from 'react';
 import { builtThemeDefaultMode } from '@/themes/built-theme';
 import type { ColourMode } from '@/themes/contract';
-import { ADMIN_PATH_PREFIX } from './admin-path';
-import { THEME_STORAGE_KEY } from './theme-storage';
+import { isAdminPath } from './admin-path';
+import { THEME_STORAGE_KEY } from '@/lib/theme-storage';
 
 /** Same decision as the head script (theme-script.tsx), for code that runs in the browser. */
 export function resolveInitialMode(
@@ -13,8 +13,7 @@ export function resolveInitialMode(
   defaultMode: ColourMode,
 ): ColourMode {
   if (stored === 'light' || stored === 'dark') return stored;
-  const isAdmin = pathname === ADMIN_PATH_PREFIX || pathname.startsWith(`${ADMIN_PATH_PREFIX}/`);
-  return isAdmin ? 'dark' : defaultMode;
+  return isAdminPath(pathname) ? 'dark' : defaultMode;
 }
 
 function readStoredMode(): string | null {

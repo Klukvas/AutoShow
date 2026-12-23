@@ -284,17 +284,6 @@ export function themeImportProblem(
 }
 
 /**
- * Compatibility shim, not a guard: package B removed the compact stub and every stub
- * allowance, so none can be unused. It stays only because theme-folders.test.ts still
- * imports it; delete it together with that test when the packages are integrated.
- */
-export function unusedStubAllowances(
-  _loads: readonly { theme: string; file: string; imported: string }[],
-): readonly never[] {
-  return [];
-}
-
-/**
  * Every file a stylesheet pulls in with `@import`, in any spelling the browser accepts:
  * `@import "a.css"`, `@import 'a.css'`, `@import url("a.css")`, `@import url(a.css)` and the
  * spaceless `@import"a.css"`.

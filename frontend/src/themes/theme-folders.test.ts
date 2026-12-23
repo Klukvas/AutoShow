@@ -34,7 +34,6 @@ import {
   themeStylesheetProblems,
   tokenRulesOf,
   tokenStylesheetProblems,
-  unusedStubAllowances,
 } from './token-guards';
 
 const themesDir = fileURLToPath(new URL('.', import.meta.url));
@@ -455,8 +454,7 @@ describe('storefront theme folders', () => {
 
   // Each theme owns its design: no theme loads another's TS or CSS, and a restricted theme
   // (every one but `current`) loads only shared models, hooks, primitives and non-visual
-  // helpers. The compact stub's leftovers are listed in token-guards.ts (STUB_ALLOWANCES) until
-  // package B replaces it; the test after this one makes B delete them.
+  // helpers.
   const themeLoads = () =>
     themeFolders.flatMap((theme) => [
       ...sourceFilesUnder(join(themesDir, theme)).flatMap((file) =>
@@ -491,10 +489,6 @@ describe('storefront theme folders', () => {
       return problem ? [problem] : [];
     });
     expect(violations).toEqual([]);
-  });
-
-  it('has no stub allowance left that no theme file needs (package B removes them)', () => {
-    expect(unusedStubAllowances(themeLoads())).toEqual([]);
   });
 
   // A computed specifier makes the bundler include every module it could match, i.e.

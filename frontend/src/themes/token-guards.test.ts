@@ -14,7 +14,6 @@ import {
   resolveCssImport,
   themeImportProblem,
   tokenStylesheetProblems,
-  unusedStubAllowances,
 } from './token-guards';
 
 const parse = (css: string) => parseStylesheet(css, 'sheet.css');
@@ -335,14 +334,6 @@ describe('themeImportProblem', () => {
     expect(
       problem({ theme: 'current', file: 'themes/current/home' }, '@/components/home/hero'),
     ).toBeUndefined();
-  });
-});
-
-describe('unusedStubAllowances', () => {
-  it('reports nothing: the compact stub and its allowances are gone', () => {
-    const loads = [{ theme: 'compact', file: 'themes/compact/home', imported: '@/lib/format' }];
-    expect(unusedStubAllowances(loads)).toEqual([]);
-    expect(unusedStubAllowances([])).toEqual([]);
   });
 });
 

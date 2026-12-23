@@ -13,13 +13,23 @@ const fontCss = themeFontCss(builtThemeId, fonts);
  * error boundary. That layout is what normally sets the marker and loads the theme's
  * tokens, and it needs the installation request — the very thing that may have failed
  * on these pages. The marker is all `storefrontScope` needs to apply tokens and fonts,
- * so no installation data is read here.
+ * so no installation data is read here. `data-storefront-fallback` lets a theme's
+ * tokens.css style these pages apart from its storefront (compact's 404 button).
+ *
+ * `withThemeScript` is for server-rendered pages only (the 404): React 19 refuses to run
+ * a <script> rendered on the client, so the error boundary relies on EnsureThemeAttribute.
  */
-export function StorefrontFallback({ children }: { children: React.ReactNode }) {
+export function StorefrontFallback({
+  children,
+  withThemeScript = false,
+}: {
+  children: React.ReactNode;
+  withThemeScript?: boolean;
+}) {
   return (
-    <div data-storefront-theme={builtThemeId}>
+    <div data-storefront-theme={builtThemeId} data-storefront-fallback="">
       {/* Sets data-theme in the served HTML even when the head script did not run. */}
-      <ThemeScript />
+      {withThemeScript ? <ThemeScript /> : null}
       <EnsureThemeAttribute />
       {fontCss ? <style dangerouslySetInnerHTML={{ __html: fontCss }} /> : null}
       {children}

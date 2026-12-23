@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { THEME_STORAGE_KEY } from './theme-storage';
+import { THEME_STORAGE_KEY } from '@/lib/theme-storage';
 
 export type Theme = 'light' | 'dark';
 

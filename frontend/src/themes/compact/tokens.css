@@ -6,9 +6,9 @@
    --accent is deliberately left alone: it is the dealer's brand colour (branding CSS
    on <html>), painted with --on-brand. The theme's own terracotta rides --lot-gold,
    the shared "bespoke accent ink" token, so the dealer's colour is never replaced.
-   Shared accent-filled controls (the primary button on the 404 and error pages) write
-   in --on-accent, so it follows --on-brand: the ink the branding CSS measured against
-   the dealer's colour in each mode (a fixed white fails on a light dark-mode accent). */
+   Shared accent-filled controls write in --on-accent, so it follows --on-brand: the ink
+   the branding CSS measured against the dealer's colour in each mode (a fixed white
+   fails on a light dark-mode accent). The 404 is the exception, see the end. */
 
 :root body:has([data-storefront-theme='compact']) {
   --bg: 255 255 255;
@@ -111,4 +111,18 @@
     --line: var(--ink-2);
     --line-strong: var(--ink-2);
   }
+}
+
+/* The 404 and the error page render no shell, so their shared primary button is the
+   theme's call to action: terracotta with surface ink, like the shell's signature
+   button. Hover is the terracotta at 90% over bg, as that button's hover; white on it
+   reads at 5.1:1, the dark surface on the dark one at 6.1:1. */
+:root body:has([data-storefront-theme='compact']) [data-storefront-fallback] {
+  --accent: var(--lot-gold);
+  --accent-hover: 173 85 67;
+  --on-accent: var(--surface);
+}
+
+:root[data-theme='dark'] body:has([data-storefront-theme='compact']) [data-storefront-fallback] {
+  --accent-hover: 213 137 115;
 }

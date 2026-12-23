@@ -1,7 +1,7 @@
 import { builtThemeDefaultMode } from '@/themes/built-theme';
 import type { ColourMode } from '@/themes/contract';
 import { ADMIN_PATH_PREFIX } from './admin-path';
-import { THEME_STORAGE_KEY } from './theme-storage';
+import { THEME_STORAGE_KEY } from '@/lib/theme-storage';
 
 export { THEME_STORAGE_KEY };
 
