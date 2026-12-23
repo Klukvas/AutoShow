@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
  * Catalog skeleton (handoff 1c): rail placeholder + shimmering card grid.
  * The .skeleton utility disables its animation under prefers-reduced-motion.
  */
-export default async function CatalogLoading() {
+export async function CatalogSkeleton() {
   const t = await getTranslations('catalog');
   return (
     <div className="md:flex" role="status" aria-label={t('loading')}>
