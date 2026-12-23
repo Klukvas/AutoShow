@@ -1242,7 +1242,7 @@ zod, Framer Motion + Lenis. Порт dev/prod — 3001.
 | `/` | `(public)/page.tsx` | Главная: hero + свежие 7 + секции (services, stats, reviews, sell-car, collections) | `publicApi.listListings({sort:'newest',limit:7})`, `listCollections`, `listReviews`, branding, revalidate 60 |
 | `/cars` | `(public)/cars/page.tsx` | Каталог с фильтрами (24/стр, cursor), включая теги | загрузки каталога (+ `/catalog/tags`) + branding, revalidate 30 |
 | `/cars/[slug]` | `(public)/cars/[slug]/page.tsx` | Деталь: галерея, спеки, опции, контакт-панель, форма, похожие | `getListingBySlug` + view-beacon (client) |
-| `/collections/[key]` | `(public)/collections/[key]/page.tsx` | SEO-коллекции из БД | `generateStaticParams` из `listCollections`, `getCollection(key)` + `listListings`, revalidate 300 |
+| `/collections/[key]` | `(public)/collections/[key]/page.tsx` | SEO-коллекции из БД | без `generateStaticParams` (локаль из cookie → страница динамическая), `getCollection(key)` + `listListings`, revalidate 300 |
 | `/compare` | `(public)/compare/page.tsx` | Сравнение до 3 авто | client (`useCompareModel`): slugs из localStorage → `getListingBySlug` (revalidate 0) + branding |
 | `/about` | `(public)/about/page.tsx` | О салоне (часы, tagline) | `getAboutModel`: branding (+ `StatsBand` сам грузит `/stats`) |
 | `/contacts` | `(public)/contacts/page.tsx` | Контакты + форма callback | `getContactsModel`: branding + LeadForm |

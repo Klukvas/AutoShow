@@ -6,16 +6,6 @@ import { collectionCatalogHref } from '@/lib/collections';
 
 const COLLECTION_PAGE_SIZE = 24;
 
-/** Keys to prerender; an unreachable API prerenders none instead of failing the build. */
-export async function listCollectionKeys(): Promise<string[]> {
-  try {
-    const collections = await publicApi.listCollections();
-    return collections.map((collection) => collection.key);
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Metadata and the page share this exact request, so Next's fetch memoisation
  * keeps it to one call per render.
