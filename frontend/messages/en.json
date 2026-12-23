@@ -1331,5 +1331,60 @@
     "instagram_story": "Instagram · story",
     "telegram": "Telegram",
     "tiktok": "TikTok"
+  },
+  "compact": {
+    "skipToContent": "Skip to content",
+    "nav": {
+      "cars": "Cars",
+      "howWeWork": "How we work",
+      "sell": "Sell your car",
+      "contacts": "Contacts",
+      "cta": "Let's talk"
+    },
+    "footer": {
+      "navTitle": "Sections",
+      "hoursTitle": "Opening hours"
+    },
+    "finder": {
+      "title": "Which car are you looking for?",
+      "bodyType": "Body type",
+      "anyBody": "Any",
+      "make": "Make",
+      "budget": "Budget",
+      "any": "All",
+      "upTo": "Up to {amount}",
+      "submit": "Find a car",
+      "help": "Help me choose"
+    },
+    "home": {
+      "headline": "A car that suits you.",
+      "subline": "Choose a body type, make and budget to see matching cars from the catalogue.",
+      "available": "Available now",
+      "photoAlt": "{title}, photo {index}",
+      "inventoryTitle": "Meet our cars",
+      "fullCatalog": "Full catalog",
+      "rating": "Rated {rating} out of {max}"
+    },
+    "listing": {
+      "breadcrumbLabel": "Breadcrumb",
+      "photosLabel": "Photos: {title}"
+    },
+    "catalog": {
+      "eyebrow": "Catalogue",
+      "collectionEyebrow": "Collection",
+      "resultsLabel": "Search results",
+      "breadcrumbLabel": "Breadcrumb",
+      "activeCount": "{count, plural, one {# active filter} other {# active filters}}",
+      "search": "Search",
+      "searchPlaceholder": "Make, model or keyword",
+      "chipSearch": "Search: “{query}”",
+      "chipExclude": "Except",
+      "activeFilters": "Active filters",
+      "removeFilter": "Remove filter: {filter}",
+      "resetAll": "Reset all"
+    },
+    "pages": {
+      "compareTable": "Comparison table, scrolls sideways"
+    }
   }
 }

@@ -1331,5 +1331,60 @@
     "instagram_story": "Instagram · история",
     "telegram": "Telegram",
     "tiktok": "TikTok"
+  },
+  "compact": {
+    "skipToContent": "Перейти к содержимому",
+    "nav": {
+      "cars": "Автомобили",
+      "howWeWork": "Как мы работаем",
+      "sell": "Продать авто",
+      "contacts": "Контакты",
+      "cta": "Поговорим"
+    },
+    "footer": {
+      "navTitle": "Разделы",
+      "hoursTitle": "График работы"
+    },
+    "finder": {
+      "title": "Какое авто вы ищете?",
+      "bodyType": "Тип кузова",
+      "anyBody": "Любой",
+      "make": "Марка",
+      "budget": "Бюджет",
+      "any": "Все",
+      "upTo": "До {amount}",
+      "submit": "Найти автомобиль",
+      "help": "Помогите с выбором"
+    },
+    "home": {
+      "headline": "Автомобиль, который подходит именно вам.",
+      "subline": "Выберите тип кузова, марку и бюджет, чтобы посмотреть подходящие авто из каталога.",
+      "available": "Сейчас в наличии",
+      "photoAlt": "{title}, фото {index}",
+      "inventoryTitle": "Знакомьтесь с нашими авто",
+      "fullCatalog": "Весь каталог",
+      "rating": "Оценка {rating} из {max}"
+    },
+    "listing": {
+      "breadcrumbLabel": "Путь к странице",
+      "photosLabel": "Фото: {title}"
+    },
+    "catalog": {
+      "eyebrow": "Каталог",
+      "collectionEyebrow": "Подборка",
+      "resultsLabel": "Результаты поиска",
+      "breadcrumbLabel": "Навигационная цепочка",
+      "activeCount": "{count, plural, one {# активный фильтр} few {# активных фильтра} many {# активных фильтров} other {# активного фильтра}}",
+      "search": "Поиск",
+      "searchPlaceholder": "Марка, модель или слово",
+      "chipSearch": "Поиск: «{query}»",
+      "chipExclude": "Кроме",
+      "activeFilters": "Активные фильтры",
+      "removeFilter": "Убрать фильтр: {filter}",
+      "resetAll": "Сбросить всё"
+    },
+    "pages": {
+      "compareTable": "Таблица сравнения, прокручивается вбок"
+    }
   }
 }

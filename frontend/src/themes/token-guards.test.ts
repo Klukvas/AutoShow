@@ -323,35 +323,26 @@ describe('themeImportProblem', () => {
     }
   });
 
+  it('gives compact no stub exception: neither current nor the shared card', () => {
+    const compact = { theme: 'compact', file: 'themes/compact/home' };
+    expect(problem(compact, '@/themes/current/home')).toMatch(/the current theme/);
+    expect(
+      problem({ theme: 'compact', file: 'themes/compact/inventory-card' }, '@/components/listing/listing-card'),
+    ).toMatch(/only shared models/);
+  });
+
   it('lets current keep using the shared presentation it owns', () => {
     expect(
       problem({ theme: 'current', file: 'themes/current/home' }, '@/components/home/hero'),
     ).toBeUndefined();
   });
-
-  it('tolerates the compact stub leftovers, and only those', () => {
-    const stub = { theme: 'compact', file: 'themes/compact/home' };
-    expect(problem(stub, '@/themes/current/home')).toBeUndefined();
-    expect(problem(stub, '@/themes/current/shell')).toMatch(/the current theme/);
-    // Only the file itself, not what lies below it.
-    expect(problem(stub, '@/themes/current/home/parts/hero')).toMatch(/the current theme/);
-    expect(
-      problem(
-        { theme: 'compact', file: 'themes/compact/inventory-card' },
-        '@/components/listing/listing-card',
-      ),
-    ).toBeUndefined();
-    expect(problem(stub, '@/components/listing/listing-card')).toMatch(/only shared models/);
-  });
 });
 
 describe('unusedStubAllowances', () => {
-  it('reports every entry nothing uses, so the stub files cannot go without them', () => {
-    expect(unusedStubAllowances([]).length).toBeGreaterThan(0);
-    const used = [
-      { theme: 'compact', file: 'themes/compact/home', imported: '@/themes/current/home' },
-    ];
-    expect(unusedStubAllowances(used).some((e) => e.file === 'themes/compact/home')).toBe(false);
+  it('reports nothing: the compact stub and its allowances are gone', () => {
+    const loads = [{ theme: 'compact', file: 'themes/compact/home', imported: '@/lib/format' }];
+    expect(unusedStubAllowances(loads)).toEqual([]);
+    expect(unusedStubAllowances([])).toEqual([]);
   });
 });
 

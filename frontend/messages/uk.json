@@ -1331,5 +1331,60 @@
     "instagram_story": "Instagram · історія",
     "telegram": "Telegram",
     "tiktok": "TikTok"
+  },
+  "compact": {
+    "skipToContent": "Перейти до вмісту",
+    "nav": {
+      "cars": "Автомобілі",
+      "howWeWork": "Як ми працюємо",
+      "sell": "Продати авто",
+      "contacts": "Контакти",
+      "cta": "Поговорімо"
+    },
+    "footer": {
+      "navTitle": "Розділи",
+      "hoursTitle": "Графік роботи"
+    },
+    "finder": {
+      "title": "Яке авто ви шукаєте?",
+      "bodyType": "Тип кузова",
+      "anyBody": "Будь-який",
+      "make": "Марка",
+      "budget": "Бюджет",
+      "any": "Усі",
+      "upTo": "До {amount}",
+      "submit": "Знайти автомобіль",
+      "help": "Допоможіть з вибором"
+    },
+    "home": {
+      "headline": "Автомобіль, що пасує саме вам.",
+      "subline": "Оберіть тип кузова, марку й бюджет, щоб переглянути відповідні авто з каталогу.",
+      "available": "Зараз у наявності",
+      "photoAlt": "{title}, фото {index}",
+      "inventoryTitle": "Знайомтеся з нашими авто",
+      "fullCatalog": "Увесь каталог",
+      "rating": "Оцінка {rating} з {max}"
+    },
+    "listing": {
+      "breadcrumbLabel": "Шлях до сторінки",
+      "photosLabel": "Фото: {title}"
+    },
+    "catalog": {
+      "eyebrow": "Каталог",
+      "collectionEyebrow": "Добірка",
+      "resultsLabel": "Результати пошуку",
+      "breadcrumbLabel": "Навігаційний ланцюжок",
+      "activeCount": "{count, plural, one {# активний фільтр} few {# активні фільтри} many {# активних фільтрів} other {# активного фільтра}}",
+      "search": "Пошук",
+      "searchPlaceholder": "Марка, модель або слово",
+      "chipSearch": "Пошук: «{query}»",
+      "chipExclude": "Крім",
+      "activeFilters": "Активні фільтри",
+      "removeFilter": "Прибрати фільтр: {filter}",
+      "resetAll": "Скинути все"
+    },
+    "pages": {
+      "compareTable": "Таблиця порівняння, гортається вбік"
+    }
   }
 }
