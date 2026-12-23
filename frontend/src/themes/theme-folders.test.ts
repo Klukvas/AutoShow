@@ -260,6 +260,9 @@ describe('storefront theme folders', () => {
     [themeTokensImport, 'app/(public)/layout.tsx'],
     [themeFontsImport, 'components/installation/storefront-presentation.tsx'],
   ])('%s is imported by %s, statically, and by nothing else', (specifier, path) => {
+    // The 404 and the error page render outside the public layout, which is what
+    // normally brings the theme in; this one wrapper carries it there.
+    const fallback = 'components/theme/storefront-fallback.tsx';
     const importsIt = (
       isWanted: (imported: { isStatic: boolean; isTypeOnly: boolean }) => boolean,
     ) =>
@@ -270,8 +273,11 @@ describe('storefront theme folders', () => {
           ),
         )
         .map(display);
-    expect(importsIt(() => true)).toEqual([path]);
-    expect(importsIt(({ isStatic, isTypeOnly }) => isStatic && !isTypeOnly)).toEqual([path]);
+    const expected = [path, fallback].sort();
+    expect(importsIt(() => true).sort()).toEqual(expected);
+    expect(importsIt(({ isStatic, isTypeOnly }) => isStatic && !isTypeOnly).sort()).toEqual(
+      expected,
+    );
   });
 
   // As with builtThemeId below: an import whose binding nothing reads is dropped, and
