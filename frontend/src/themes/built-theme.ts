@@ -1,4 +1,6 @@
+import * as bundledThemeModule from '@theme/id';
 import { themeId as bundledThemeId } from '@theme/id';
+import type { ColourMode } from './contract';
 
 /**
  * The requested theme id, once the bundle is proven to contain that theme.
@@ -31,3 +33,20 @@ export function verifiedThemeId(requested: string | undefined, bundled: string):
  * Evaluated when a route module loads, which `next build` does for every route.
  */
 export const builtThemeId: string = verifiedThemeId(process.env.STOREFRONT_THEME, bundledThemeId);
+
+/**
+ * Colour mode a first-time visitor sees. A theme may export `defaultMode` from its
+ * id.ts; anything else (no export, a typo, a wrong type) is the original dark default,
+ * so a theme that says nothing renders exactly as before the export existed.
+ */
+export function resolveDefaultMode(exported: unknown): ColourMode {
+  return exported === 'light' || exported === 'dark' ? exported : 'dark';
+}
+
+// Read through a loose view of the module: the export is optional, so no theme is
+// required to declare it and TypeScript must not demand it.
+const bundledOptionalExports = bundledThemeModule as unknown as { defaultMode?: unknown };
+
+export const builtThemeDefaultMode: ColourMode = resolveDefaultMode(
+  bundledOptionalExports.defaultMode,
+);
