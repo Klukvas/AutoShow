@@ -1,7 +1,8 @@
 // Test support for theme-folders.test.ts: the rules a theme's stylesheets must keep so
 // that its tokens work, and only on its own storefront. Pure functions over parsed
 // stylesheets, tested on their own in token-guards.test.ts — the theme folders only hold
-// stylesheets that pass. Never imported by app code, so it is in no bundle.
+// stylesheets that pass. The second half says which modules a theme may load. Never imported by app code, so it is in no bundle.
+import { resolve } from 'node:path';
 import { storefrontScope } from './contract';
 import {
   compareSpecificity,
@@ -206,3 +207,123 @@ export function sharedRulesThatBeatAThemeRule(
       .map(({ property }) => `${selectors.join(', ')} sets ${property} !important`),
   ]);
 }
+
+// ---- Which modules a theme's files and stylesheets may load ----
+// Pure functions over resolved `@/…` paths.
+
+/**
+ * Themes that may reach any shared presentation code: `current` owns the original
+ * visuals, which still live in `components/`. Every other theme is restricted.
+ */
+export const UNRESTRICTED_THEMES: readonly string[] = ['current'];
+
+/** Inside the allowed prefixes, what a restricted theme still may not load: the admin area's code. */
+export const ADMIN_PREFIXES: readonly string[] = ['@/lib/admin', '@/lib/auth', '@/lib/api/admin'];
+
+/**
+ * What a restricted theme may load from outside its own folder: shared models, hooks,
+ * primitives and non-visual helpers. `lib/` holds the first three kinds and the helpers
+ * (data access from `lib/api` and the server-only resolvers are refused separately, by
+ * "keeps data access out of themes"); the components are the primitives, the mandatory
+ * demo disclaimer and the two components that only behave (view tracking, scroll handoff).
+ */
+export const SHARED_PREFIXES_FOR_RESTRICTED_THEMES: readonly string[] = [
+  '@/lib/',
+  '@/i18n/',
+  '@/components/ui/',
+  '@/components/installation/',
+  '@/components/listing/view-beacon',
+  '@/components/listing/catalog-new-batch-scroller',
+  '@/themes/contract',
+];
+
+const isOrIsUnder = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
+
+export type ThemeFile = Readonly<{
+  theme: string;
+  /** Path relative to src/ without extension, e.g. `themes/compact/home`. */
+  file: string;
+}>;
+
+/** Whether `path` (an `@/…` alias path) is inside a theme folder other than `theme`. */
+export function otherThemeOf(
+  path: string,
+  theme: string,
+  themeFolders: readonly string[],
+): string | undefined {
+  return themeFolders.find(
+    (folder) =>
+      folder !== theme && isOrIsUnder(path.replace(/\.[a-z]+$/, ''), `@/themes/${folder}`),
+  );
+}
+
+/**
+ * What is wrong with one load (TS import or CSS `@import`) made by a theme's file.
+ * `imported` is the `@/…` path, or the bare package name.
+ */
+export function themeImportProblem(
+  { theme, file }: ThemeFile,
+  imported: string,
+  themeFolders: readonly string[],
+): string | undefined {
+  if (hasDotSegments(imported)) {
+    return `${file} imports ${imported}: an @/ path with . or .. segments can reach any folder`;
+  }
+  const other = otherThemeOf(imported, theme, themeFolders);
+  if (other) return `${file} imports ${imported}: the ${other} theme (themes may not share code)`;
+  if (UNRESTRICTED_THEMES.includes(theme)) return undefined;
+  const isPackage = !imported.startsWith('@/') && !imported.startsWith('.');
+  const isOwn = isOrIsUnder(imported, `@/themes/${theme}`);
+  const isShared = SHARED_PREFIXES_FOR_RESTRICTED_THEMES.some(
+    (prefix) => isOrIsUnder(imported, prefix.replace(/\/$/, '')),
+  );
+  const isAdmin = ADMIN_PREFIXES.some((prefix) => isOrIsUnder(imported, prefix));
+  return isPackage || isOwn || (isShared && !isAdmin)
+    ? undefined
+    : `${file} imports ${imported}: only shared models, hooks, primitives and non-visual helpers are allowed in ${theme}`;
+}
+
+/**
+ * Every file a stylesheet pulls in with `@import`, in any spelling the browser accepts:
+ * `@import "a.css"`, `@import 'a.css'`, `@import url("a.css")`, `@import url(a.css)` and the
+ * spaceless `@import"a.css"`.
+ */
+export function cssImportSpecifiers(css: string): readonly string[] {
+  // A comment may stand anywhere, and an `@import` inside one is not an import.
+  const imports = css.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/@import\s*(?:url\(\s*)?(["']?)([^"'()\s;]+)\1/gi);
+  return [...imports].map(([, , specifier]) => specifier);
+}
+
+/**
+ * An `@/…` path without its `.` and `..` segments, so `@/lib/../themes/current/home` is
+ * seen as the theme file it is. A path that climbs out of `src/` is returned as it was.
+ */
+export function normalizedAliasPath(path: string): string {
+  if (!path.startsWith('@/')) return path;
+  const segments = path
+    .slice(2)
+    .split('/')
+    .reduce<string[] | undefined>((kept, segment) => {
+      if (!kept || segment === '.' || segment === '') return kept;
+      if (segment !== '..') return [...kept, segment];
+      return kept.length > 0 ? kept.slice(0, -1) : undefined;
+    }, []);
+  return segments ? `@/${segments.join('/')}` : path;
+}
+
+/**
+ * The absolute path a CSS `@import` names, for a stylesheet in `fromDir`: `@/…` is
+ * `srcDir`-relative (the bundler's alias), anything else is relative to the stylesheet.
+ */
+export function resolveCssImport(specifier: string, fromDir: string, srcDir: string): string {
+  const alias = normalizedAliasPath(specifier);
+  return alias.startsWith('@/') ? resolve(srcDir, alias.slice(2)) : resolve(fromDir, specifier);
+}
+
+/**
+ * `@/…` paths with a `.` or `..` segment: they can leave `src/` and come back in
+ * (`@/lib/../../src/themes/current/home`), past every prefix check. No source file
+ * needs one, so they are refused outright instead of resolved.
+ */
+export const hasDotSegments = (path: string): boolean =>
+  path.startsWith('@/') && path.slice(2).split('/').some((segment) => segment === '.' || segment === '..');

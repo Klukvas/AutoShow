@@ -1,4 +1,5 @@
 import type { Branding } from '../api/types';
+import { readableForeground, type Rgb } from './contrast';
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
@@ -37,7 +38,7 @@ export function hexToRgbChannels(hex: string): string {
   return `${r} ${g} ${b}`;
 }
 
-function hexToRgb(hex: string): [number, number, number] {
+export function hexToRgb(hex: string): [number, number, number] {
   let h = hex.replace('#', '');
   if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
   const int = parseInt(h.slice(0, 6), 16);
@@ -104,17 +105,32 @@ export function deriveDarkAccent(hex: string): { accent: string; accentHover: st
   return { accent: `${ar} ${ag} ${ab}`, accentHover: `${hr} ${hg} ${hb}` };
 }
 
+const channels = ([r, g, b]: Rgb) => `${r} ${g} ${b}`;
+
+/**
+ * `--on-brand`, the text colour for the brand colour and its hover colour, as channels. Chosen by measured
+ * contrast (see `readableForeground`), because the brand colour is the dealer's, not ours.
+ */
+function onBrandChannels(accent: string, accentHover: string): string {
+  const toRgb = (value: string): Rgb => value.split(' ').map(Number) as unknown as Rgb;
+  return channels(readableForeground(toRgb(accent), toRgb(accentHover)));
+}
+
 /**
  * Inline CSS string injected into <head> at SSR (before first paint) so the
  * brand accent applies without FOUC in BOTH themes. Light theme gets the
  * configured colours verbatim; dark theme gets a lightness-floored variant so
  * the accent keeps ≥AA contrast on dark surfaces. Emits RGB channels to match
- * the token contract in globals.css.
+ * the token contract in globals.css, and `--on-brand`, the text colour that reads on each
+ * accent. It is a separate token from `--on-accent` on purpose: `--on-accent` is what
+ * the existing storefront and admin paint today, and must not change under them.
  */
 export function brandingThemeCss(branding: Branding | null): string {
   const { accent, accentHover } = brandingToTheme(branding);
   const dark = deriveDarkAccent(accent);
-  const light = `:root{--accent:${hexToRgbChannels(accent)};--accent-hover:${hexToRgbChannels(accentHover)};}`;
-  const darkBlock = `[data-theme='dark']{--accent:${dark.accent};--accent-hover:${dark.accentHover};}`;
+  const lightAccent = hexToRgbChannels(accent);
+  const lightHover = hexToRgbChannels(accentHover);
+  const light = `:root{--accent:${lightAccent};--accent-hover:${lightHover};--on-brand:${onBrandChannels(lightAccent, lightHover)};}`;
+  const darkBlock = `[data-theme='dark']{--accent:${dark.accent};--accent-hover:${dark.accentHover};--on-brand:${onBrandChannels(dark.accent, dark.accentHover)};}`;
   return `${light}${darkBlock}`;
 }

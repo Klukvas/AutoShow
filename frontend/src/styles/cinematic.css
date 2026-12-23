@@ -1,5 +1,18 @@
 /* Shared palette only: portals inherit from body; geometry belongs to components. */
 
+/*
+ * Who gets the rules below. `<body>` of every page carries `.platform-cinematic`, so a
+ * bare `.platform-cinematic …` selector reached whatever theme was built. The scope
+ * here keeps it to the surfaces that are cinematic by design: the admin area and the
+ * pages outside a storefront (no `data-storefront-theme` wrapper on the page), and a
+ * storefront whose shell opts in with `data-cinematic-surface` (the `current` theme).
+ * The 404 and the error page render no shell, so there the `current` theme id stands in
+ * for the opt-in. Another theme sets neither, so it inherits none of these rules, the
+ * heading font of `.cinematic-interior` included. `:where()` keeps the weight of every
+ * selector as it was before the scope. The palette tokens below are not scoped: portals and
+ * the admin read them from `<body>`, and a theme replaces them from its tokens.css.
+ */
+
 .platform-cinematic,
 .cinematic-login {
   --bg: 11 18 23;
@@ -137,32 +150,32 @@
   color-scheme: light;
 }
 
-.platform-cinematic .af-cta {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .af-cta {
   letter-spacing: 0;
   box-shadow: none;
 }
 
-.platform-cinematic .af-cta.bg-accent,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .af-cta.bg-accent,
 .platform-primary {
   background: #f3f3ef;
   color: #111b23;
   border-color: #f3f3ef;
 }
 
-.platform-cinematic .af-cta.bg-accent:hover,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .af-cta.bg-accent:hover,
 .platform-primary:hover {
   background: #dce4e7;
   border-color: #dce4e7;
 }
 
-[data-theme='light'] .platform-cinematic .af-cta.bg-accent,
+[data-theme='light'] .platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .af-cta.bg-accent,
 [data-theme='light'] .platform-primary {
   background: #111b23;
   color: #f3f3ef;
   border-color: #111b23;
 }
 
-[data-theme='light'] .platform-cinematic .af-cta.bg-accent:hover,
+[data-theme='light'] .platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .af-cta.bg-accent:hover,
 [data-theme='light'] .platform-primary:hover {
   background: #2c3b45;
   border-color: #2c3b45;
@@ -177,7 +190,7 @@
   filter: brightness(.92);
 }
 
-.cinematic-interior h1 {
+:where(.platform-cinematic:not(:has([data-storefront-theme])), .platform-cinematic:has([data-cinematic-surface], [data-storefront-theme='current'])) .cinematic-interior h1 {
   font-family: var(--font-sans),sans-serif;
   font-size: clamp(38px,4vw,56px);
   font-weight: 300;
@@ -190,7 +203,7 @@
   letter-spacing: -.035em;
 }
 
-.cinematic-interior .font-heading {
+:where(.platform-cinematic:not(:has([data-storefront-theme])), .platform-cinematic:has([data-cinematic-surface], [data-storefront-theme='current'])) .cinematic-interior .font-heading {
   font-family: var(--font-sans),sans-serif;
 }
 
@@ -210,20 +223,20 @@
   font-size: 14px;
 }
 
-.platform-cinematic .material-bar {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .material-bar {
   background: rgb(var(--bg));
   backdrop-filter: none;
 }
 
-.platform-cinematic .material-panel {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .material-panel {
   background: rgb(var(--surface));
   backdrop-filter: none;
 }
 
-.platform-cinematic .shadow-panel,
-.platform-cinematic .shadow-card,
-.platform-cinematic .shadow-cta-sticky,
-.platform-cinematic .shadow-sm {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .shadow-panel,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .shadow-card,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .shadow-cta-sticky,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .shadow-sm {
   box-shadow: none;
 }
 
@@ -283,7 +296,7 @@
 
 @media (max-width: 767px) {
 
-  .cinematic-interior h1 {
+  :where(.platform-cinematic:not(:has([data-storefront-theme])), .platform-cinematic:has([data-cinematic-surface], [data-storefront-theme='current'])) .cinematic-interior h1 {
     font-size: 36px;
   }
 
@@ -308,17 +321,17 @@
 }
 /* Approved dark zones stay dark even when an interior light preference is stored. */
 
-.platform-cinematic .homepage-cinematic .af-cta.bg-accent,
-.platform-cinematic .homepage-cinematic .platform-primary,
-.platform-cinematic .cinematic-login .platform-primary {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .homepage-cinematic .af-cta.bg-accent,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .homepage-cinematic .platform-primary,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .cinematic-login .platform-primary {
   background: #f3f3ef;
   color: #111b23;
   border-color: #f3f3ef;
 }
 
-.platform-cinematic .homepage-cinematic .af-cta.bg-accent:hover,
-.platform-cinematic .homepage-cinematic .platform-primary:hover,
-.platform-cinematic .cinematic-login .platform-primary:hover {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .homepage-cinematic .af-cta.bg-accent:hover,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .homepage-cinematic .platform-primary:hover,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .cinematic-login .platform-primary:hover {
   background: #dce4e7;
   border-color: #dce4e7;
 }
@@ -342,41 +355,41 @@
 }
 /* Existing admin actions use native buttons/links rather than the Button primitive. */
 
-.platform-cinematic :where(button,a).bg-accent.text-on-accent {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) :where(button,a).bg-accent.text-on-accent {
   background: #f3f3ef;
   color: #111b23;
 }
 
-.platform-cinematic :where(button,a).bg-accent.text-on-accent:hover {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) :where(button,a).bg-accent.text-on-accent:hover {
   background: #dce4e7;
 }
 
-[data-theme='light'] .platform-cinematic :where(button,a).bg-accent.text-on-accent {
+[data-theme='light'] .platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) :where(button,a).bg-accent.text-on-accent {
   background: #111b23;
   color: #f3f3ef;
 }
 
-[data-theme='light'] .platform-cinematic :where(button,a).bg-accent.text-on-accent:hover {
+[data-theme='light'] .platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) :where(button,a).bg-accent.text-on-accent:hover {
   background: #2c3b45;
 }
 
-.platform-cinematic .homepage-cinematic :where(button,a).bg-accent.text-on-accent {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .homepage-cinematic :where(button,a).bg-accent.text-on-accent {
   background: #f3f3ef;
   color: #111b23;
 }
 
-.platform-cinematic .homepage-cinematic :where(button,a).bg-accent.text-on-accent:hover {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .homepage-cinematic :where(button,a).bg-accent.text-on-accent:hover {
   background: #dce4e7;
 }
 /* Keep keyboard focus explicit even on flat controls with decorative shadows removed. */
 
-.platform-cinematic .focus-ring:focus-visible,
-.platform-cinematic .af-cta:focus-visible {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .focus-ring:focus-visible,
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .af-cta:focus-visible {
   outline: 2px solid rgb(var(--focus));
   outline-offset: 3px;
 }
 
-.platform-cinematic .home-listing-photo-link:focus-visible {
+.platform-cinematic:where(:not(:has([data-storefront-theme])), :has([data-cinematic-surface], [data-storefront-theme='current'])) .home-listing-photo-link:focus-visible {
   outline-offset: -4px;
 }
 

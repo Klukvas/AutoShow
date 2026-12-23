@@ -8,6 +8,11 @@ import {
   targetsStorefrontOf,
   themeStylesheetProblems,
   tokenRulesOf,
+  cssImportSpecifiers,
+  hasDotSegments,
+  normalizedAliasPath,
+  resolveCssImport,
+  themeImportProblem,
   tokenStylesheetProblems,
 } from './token-guards';
 
@@ -252,5 +257,171 @@ describe('shared rules against a theme rule', () => {
 
   it('ignores a heavy rule that declares no token', () => {
     expect(beating('#app .a .b .c { color: red !important; }')).toEqual([]);
+  });
+});
+
+// ---- Which modules a theme may load ----
+
+const folders = ['current', 'compact', 'acme'];
+const acme = { theme: 'acme', file: 'themes/acme/home' };
+const problem = (file: typeof acme, imported: string) => themeImportProblem(file, imported, folders);
+
+describe('themeImportProblem', () => {
+  it('matches a shared module exactly or as a folder, not as a name prefix', () => {
+    expect(problem(acme, '@/components/listing/view-beacon')).toBeUndefined();
+    expect(problem(acme, '@/components/listing/view-beacon-anything')).toMatch(/only shared models/);
+  });
+
+  it('refuses another theme\'s TS, whichever theme asks and however it is spelt', () => {
+    expect(problem(acme, '@/themes/current/parts/hero')).toMatch(/the current theme/);
+    expect(problem(acme, '@/themes/compact/tokens.css')).toMatch(/the compact theme/);
+    expect(problem({ theme: 'current', file: 'themes/current/home' }, '@/themes/acme/home')).toMatch(
+      /the acme theme/,
+    );
+  });
+
+  it('refuses another theme\'s stylesheet', () => {
+    expect(problem(acme, '@/themes/current/tokens.css')).toMatch(/the current theme/);
+  });
+
+  it('lets a theme load its own folder', () => {
+    expect(problem(acme, '@/themes/acme/parts/hero')).toBeUndefined();
+  });
+
+  it('does not take a folder that merely starts with a theme name for that theme', () => {
+    expect(problem(acme, '@/themes/current-extra/x')).not.toMatch(/the current theme/);
+  });
+
+  it('lets a restricted theme load shared models, hooks, primitives and helpers', () => {
+    for (const path of [
+      '@/lib/storefront/home-model',
+      '@/lib/storefront-behavior/use-lead-form',
+      '@/lib/format',
+      '@/components/ui/button',
+      '@/components/installation/demo-notice',
+      '@/components/listing/view-beacon',
+      'next/link',
+      'react',
+    ]) {
+      expect(problem(acme, path), path).toBeUndefined();
+    }
+  });
+
+  it('refuses a restricted theme shared presentation, global styles and the admin area', () => {
+    for (const path of [
+      '@/components/listing/listing-card',
+      '@/components/home/hero',
+      '@/components/nav/public-nav',
+      '@/styles/cinematic.css',
+      '@/lib/auth/actions',
+      '@/lib/admin/listings',
+      '@/lib/api/admin',
+      '@/app/(admin)/admin/page',
+    ]) {
+      expect(problem(acme, path), path).toMatch(/only shared models/);
+    }
+  });
+
+  it('gives compact no stub exception: neither current nor the shared card', () => {
+    const compact = { theme: 'compact', file: 'themes/compact/home' };
+    expect(problem(compact, '@/themes/current/home')).toMatch(/the current theme/);
+    expect(
+      problem({ theme: 'compact', file: 'themes/compact/inventory-card' }, '@/components/listing/listing-card'),
+    ).toMatch(/only shared models/);
+  });
+
+  it('lets current keep using the shared presentation it owns', () => {
+    expect(
+      problem({ theme: 'current', file: 'themes/current/home' }, '@/components/home/hero'),
+    ).toBeUndefined();
+  });
+});
+
+describe('cssImportSpecifiers', () => {
+  it('reads every spelling of @import, so none slips past the theme guards', () => {
+    const css = `
+      @import "../a.css";
+      @import '../b.css';
+      @import url("../c.css");
+      @import url('../d.css') screen;
+      @import url(../current/tokens.css);
+      @import"../e.css";
+      @IMPORT URL(../F.css);
+      @import /* why */ '../G.css';
+      @import/**/"../H.css";
+      /* @import '../commented-out.css'; */
+      .x { color: red; }`;
+    expect(cssImportSpecifiers(css)).toEqual([
+      '../a.css',
+      '../b.css',
+      '../c.css',
+      '../d.css',
+      '../current/tokens.css',
+      '../e.css',
+      '../F.css',
+      '../G.css',
+      '../H.css',
+    ]);
+  });
+
+  it('finds nothing in a stylesheet without imports', () => {
+    expect(cssImportSpecifiers('.a { background: url(x.png); }')).toEqual([]);
+  });
+});
+
+describe('normalizedAliasPath', () => {
+  it('resolves dot segments, so a detour cannot hide a theme folder', () => {
+    expect(normalizedAliasPath('@/lib/../themes/current/home')).toBe('@/themes/current/home');
+    expect(normalizedAliasPath('@/./themes//current/home')).toBe('@/themes/current/home');
+    expect(
+      themeImportProblem(
+        { theme: 'acme', file: 'themes/acme/home' },
+        normalizedAliasPath('@/lib/../themes/current/home'),
+        ['current', 'acme'],
+      ),
+    ).toMatch(/the current theme/);
+  });
+
+  it('leaves packages and paths that leave src/ alone', () => {
+    expect(normalizedAliasPath('next/link')).toBe('next/link');
+    expect(normalizedAliasPath('@/../outside')).toBe('@/../outside');
+  });
+});
+
+describe('resolveCssImport', () => {
+  const src = '/app/src';
+  const dir = '/app/src/themes/compact';
+
+  it('resolves relative and @/ spellings to the same file, so neither hides another theme', () => {
+    expect(resolveCssImport('../current/tokens.css', dir, src)).toBe('/app/src/themes/current/tokens.css');
+    expect(resolveCssImport('@/themes/current/tokens.css', dir, src)).toBe(
+      '/app/src/themes/current/tokens.css',
+    );
+    expect(resolveCssImport('@/lib/../themes/current/tokens.css', dir, src)).toBe(
+      '/app/src/themes/current/tokens.css',
+    );
+  });
+
+  it('does not take an @/ path for a file next to the stylesheet', () => {
+    expect(resolveCssImport('@/themes/current/tokens.css', dir, src)).not.toContain('compact');
+  });
+});
+
+describe('hasDotSegments', () => {
+  it('flags @/ paths that can leave src/ and come back in', () => {
+    expect(hasDotSegments('@/lib/../../src/themes/current/home')).toBe(true);
+    expect(hasDotSegments('@/./lib/format')).toBe(true);
+    expect(hasDotSegments('@/lib/format')).toBe(false);
+    expect(hasDotSegments('../current/home')).toBe(false);
+  });
+
+  it('makes the theme import guard refuse them, for every theme', () => {
+    const detour = '@/lib/../../src/themes/current/home';
+    expect(
+      themeImportProblem({ theme: 'acme', file: 'themes/acme/home' }, detour, ['current', 'acme']),
+    ).toMatch(/\.\. segments/);
+    expect(
+      themeImportProblem({ theme: 'current', file: 'themes/current/home' }, detour, ['current', 'acme']),
+    ).toMatch(/\.\. segments/);
   });
 });

@@ -1,5 +1,5 @@
 import { DemoNotice } from '@/components/installation/demo-notice';
-import { LEAD_FORM_ID } from '@/components/lead/lead-cta';
+import { LEAD_FORM_ID } from '@/lib/storefront-behavior/events';
 import { LeadForm } from '@/components/lead/lead-form';
 import { Breadcrumbs } from '@/components/listing/breadcrumbs';
 import { ContactPanel } from '@/components/listing/contact-panel';
@@ -23,6 +23,7 @@ export function Listing({ model }: ListingProps) {
     listing,
     branding,
     baseCurrency,
+    similar,
     subLine,
     price,
     priceNote,
@@ -139,7 +140,7 @@ export function Listing({ model }: ListingProps) {
         </aside>
       </div>
 
-      <SimilarCars listing={listing} baseCurrency={baseCurrency} />
+      <SimilarCars items={similar} baseCurrency={baseCurrency} />
       <MobileCtaBar
         branding={branding}
         acceptsLeads={acceptsLeads}

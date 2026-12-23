@@ -26,6 +26,11 @@ import {
   customPropertiesOf,
   sharedRulesThatBeatAThemeRule,
   sharedTokensOf,
+  cssImportSpecifiers,
+  hasDotSegments,
+  normalizedAliasPath,
+  resolveCssImport,
+  themeImportProblem,
   themeStylesheetProblems,
   tokenRulesOf,
   tokenStylesheetProblems,
@@ -41,6 +46,13 @@ const themeFolders = readdirSync(themesDir, { withFileTypes: true })
 const slotFiles = Object.values(slotModules);
 const themeModules = [...slotFiles, themeIdModule, themeFontsModule];
 // What app code may import from the built theme, besides its slots.
+const dataAccessPrefixes = [
+  '@/lib/api/',
+  '@/lib/storefront/',
+  '@/lib/installation/server',
+  '@/lib/branding/resolve',
+];
+const finderDirectoriesImport = '@/lib/storefront-behavior/finder-directories';
 const themeFontsImport = `@theme/${themeFontsModule}`;
 const themeTokensImport = `@theme/${themeTokensStylesheet}`;
 const sorted = (values: readonly string[]) => [...values].sort();
@@ -58,7 +70,7 @@ const stylesheetsUnder = (dir: string) => filesUnder(dir, (name) => name.endsWit
 
 /** A relative specifier as the `@/…` path it points at, so both spellings are checked. */
 function asAliasPath(file: string, specifier: string): string {
-  if (!specifier.startsWith('.')) return specifier;
+  if (!specifier.startsWith('.')) return normalizedAliasPath(specifier);
   const target = relative(srcDir, resolve(dirname(file), specifier));
   return target.startsWith('..') ? specifier : `@/${target.split(sep).join('/')}`;
 }
@@ -81,10 +93,11 @@ function sourceFileOf(file: string, specifier: string): string | undefined {
     : undefined;
 }
 
-/** The files a stylesheet pulls in with `@import`. */
+/** The files a stylesheet pulls in with `@import`, `@/…` and relative spellings alike. */
 function stylesheetImportsOf(file: string): string[] {
-  const imports = readFileSync(file, 'utf8').matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/g);
-  return [...imports].map(([, specifier]) => resolve(dirname(file), specifier));
+  return cssImportSpecifiers(readFileSync(file, 'utf8')).map((specifier) =>
+    resolveCssImport(specifier, dirname(file), srcDir),
+  );
 }
 
 /** The modules an export passes through: the file itself and everything it is re-exported from. */
@@ -241,6 +254,26 @@ describe('storefront theme folders', () => {
     expect(sharedRulesThatBeatAThemeRule(sharedTokenRules)).toEqual([]);
   });
 
+  // cinematic.css styles `<body class="platform-cinematic">`, which every page has. A rule
+  // that reaches into it must name where it applies (the admin area and non-storefront
+  // pages, or a storefront that opts in), or another theme would inherit it.
+  it('scopes every cinematic.css rule on a descendant of the body class to cinematic surfaces', () => {
+    const cinematic = readStylesheet(join(srcDir, 'styles/cinematic.css'));
+    const unscoped = cinematic.rules
+      .flatMap(({ selectors }) => selectors)
+      .filter((selector) => /\.platform-cinematic\s*[>+~]|\.platform-cinematic(?=\s+[^{\s])/.test(selector))
+      .filter((selector) => !selector.includes('[data-cinematic-surface]'));
+    expect(unscoped).toEqual([]);
+  });
+
+  it('lets only a storefront shell opt in to the cinematic rules, and current does', () => {
+    const optedIn = allSourceFiles
+      .filter((file) => readFileSync(file, 'utf8').includes('data-cinematic-surface'))
+      .map(display);
+    expect(optedIn).toEqual(['components/home/homepage-shell.tsx']);
+    expect(readFileSync(join(themesDir, 'current/shell.tsx'), 'utf8')).toContain('HomepageShell');
+  });
+
   // A stylesheet import is no TS import: `@import` of a theme's stylesheet from a shared
   // one would put that theme's CSS into every image, on every page.
   it('lets no stylesheet outside a theme folder @import a stylesheet of a theme', () => {
@@ -260,6 +293,9 @@ describe('storefront theme folders', () => {
     [themeTokensImport, 'app/(public)/layout.tsx'],
     [themeFontsImport, 'components/installation/storefront-presentation.tsx'],
   ])('%s is imported by %s, statically, and by nothing else', (specifier, path) => {
+    // The 404 and the error page render outside the public layout, which is what
+    // normally brings the theme in; this one wrapper carries it there.
+    const fallback = 'components/theme/storefront-fallback.tsx';
     const importsIt = (
       isWanted: (imported: { isStatic: boolean; isTypeOnly: boolean }) => boolean,
     ) =>
@@ -270,8 +306,11 @@ describe('storefront theme folders', () => {
           ),
         )
         .map(display);
-    expect(importsIt(() => true)).toEqual([path]);
-    expect(importsIt(({ isStatic, isTypeOnly }) => isStatic && !isTypeOnly)).toEqual([path]);
+    const expected = [path, fallback].sort();
+    expect(importsIt(() => true).sort()).toEqual(expected);
+    expect(importsIt(({ isStatic, isTypeOnly }) => isStatic && !isTypeOnly).sort()).toEqual(
+      expected,
+    );
   });
 
   // As with builtThemeId below: an import whose binding nothing reads is dropped, and
@@ -413,6 +452,45 @@ describe('storefront theme folders', () => {
     expect(violations).toEqual([]);
   });
 
+  // Each theme owns its design: no theme loads another's TS or CSS, and a restricted theme
+  // (every one but `current`) loads only shared models, hooks, primitives and non-visual
+  // helpers.
+  const themeLoads = () =>
+    themeFolders.flatMap((theme) => [
+      ...sourceFilesUnder(join(themesDir, theme)).flatMap((file) =>
+        importsOf(file).map(({ specifier }) => ({
+          theme,
+          file: display(file).replace(/\.tsx?$/, ''),
+          imported: asAliasPath(file, specifier),
+        })),
+      ),
+      ...stylesheetsUnder(join(themesDir, theme)).flatMap((file) =>
+        stylesheetImportsOf(file).map((path) => ({
+          theme,
+          file: display(file).replace(/\.css$/, ''),
+          imported: `@/${display(path)}`,
+        })),
+      ),
+    ]);
+
+  // The guards read `@/…` paths by prefix: one with dot segments would slip past all of them.
+  it('uses no @/ import with . or .. segments anywhere in the source', () => {
+    const violations = allSourceFiles.flatMap((file) =>
+      importsOf(file)
+        .filter(({ specifier }) => hasDotSegments(specifier))
+        .map(({ specifier }) => `${display(file)} -> ${specifier}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps every theme to its own folder and the shared code it may use', () => {
+    const violations = themeLoads().flatMap(({ theme, file, imported }) => {
+      const problem = themeImportProblem({ theme, file }, imported, themeFolders);
+      return problem ? [problem] : [];
+    });
+    expect(violations).toEqual([]);
+  });
+
   // A computed specifier makes the bundler include every module it could match, i.e.
   // every theme, and picks one at run time — both defeat the build-time choice.
   it('never loads a theme through a computed import() or require()', () => {
@@ -435,16 +513,19 @@ describe('storefront theme folders', () => {
     expect(violations).toEqual([]);
   });
 
-  // Known gaps, outside the theme folders: the shared components
-  // components/home/stats-band.tsx (home and about views) and
-  // components/listing/similar-cars.tsx (car page view) still fetch their own data.
+  // The one data function a theme may call: optional finder directories, cached, and
+  // not part of any page model, so a theme that does not call it makes no request.
+  it('lets a theme call getFinderDirectories, which is not under the data-access prefixes', () => {
+    expect(dataAccessPrefixes.some((prefix) => finderDirectoriesImport.startsWith(prefix))).toBe(
+      false,
+    );
+    expect(existsSync(join(srcDir, 'lib/storefront-behavior/finder-directories.ts'))).toBe(true);
+  });
+
+  // Known gap, outside the theme folders: components/home/stats-band.tsx (home and about
+  // views) still fetches its own data.
   it('keeps data access out of themes: views render the model they are given', () => {
-    const dataAccess = [
-      '@/lib/api/',
-      '@/lib/storefront/',
-      '@/lib/installation/server',
-      '@/lib/branding/resolve',
-    ];
+    const dataAccess = dataAccessPrefixes;
     const violations = themeFiles.flatMap((file) => [
       ...importsOf(file)
         .filter(({ isTypeOnly }) => !isTypeOnly)

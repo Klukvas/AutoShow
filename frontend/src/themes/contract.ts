@@ -1,6 +1,5 @@
-import type { ComponentProps, ComponentType, ReactNode } from 'react';
-import type { ListingCard } from '@/components/listing/listing-card';
-import type { Branding } from '@/lib/api/types';
+import type { ComponentType, ReactNode } from 'react';
+import type { Branding, Currency, PublicListing } from '@/lib/api/types';
 import type { AboutModel } from '@/lib/storefront/about-model';
 import type { CatalogModel } from '@/lib/storefront/catalog-model';
 import type { CollectionModel } from '@/lib/storefront/collection-model';
@@ -10,7 +9,20 @@ import type { ListingModel } from '@/lib/storefront/listing-model';
 import type { CompareModel } from '@/lib/storefront/use-compare-model';
 import type { FavoritesModel } from '@/lib/storefront/use-favorites-model';
 
-export type InventoryCardProps = Omit<ComponentProps<typeof ListingCard>, 'variant'>;
+/**
+ * What a theme's vehicle card receives. Explicit rather than derived from a component,
+ * so no theme's card shapes another's: `current`'s own card has a `variant` that is not
+ * part of this contract.
+ */
+export type InventoryCardProps = Readonly<{
+  listing: PublicListing;
+  /** Above the fold: load the photo eagerly. */
+  priority?: boolean;
+  /** `sizes` of the photo, for the grid the card sits in. */
+  sizes?: string;
+  /** Show prices converted to this currency (the dealer's default) instead of the listing's own. */
+  baseCurrency?: Currency;
+}>;
 export type InventoryCardComponent = ComponentType<InventoryCardProps>;
 
 /** The storefront frame around every public page; state providers wrap it from the layout. */

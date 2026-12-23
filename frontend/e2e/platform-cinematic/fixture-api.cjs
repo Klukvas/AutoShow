@@ -39,6 +39,91 @@ const collections = ['Сімейні авто', 'До $25 000', 'Електро�
 const reviews = ['Олександр', 'Марина', 'Віктор'].map((authorName, index) => ({
   id: `review-${index}`, authorName, city: 'Київ', rating: 5, text: 'Показали автомобіль, пояснили його історію та допомогли з оформленням. Дякую за уважність.',
 }));
+
+// A second car with three photos, to show a gallery. It is in the catalog list, first (so
+// it is the homepage hero), only with FIXTURE_MULTI_IMAGE=true, so the default list (and every screenshot taken from it) is
+// unchanged; its own page is always served.
+const multiImageFiles = ['bmw-5-series-530i-xdrive-2021-1.jpg', 'audi-a4.jpg', 'bmw-x5.jpg'];
+const multiImageListing = (() => {
+  const base = listings[0];
+  const media = multiImageFiles.map((file, position) => {
+    const url = `http://localhost:${port}/images/${file}`;
+    return { id: `gallery-photo-${position}`, type: 'image', position, isCover: position === 0, alt: `${base.title}, фото ${position + 1}`,
+      originalUrl: url, renditions: [{ url, width: 1920, height: 1080, format: 'jpeg', variant: 'full', bytes: 100000 }] };
+  });
+  return { ...base, id: 'fixture-gallery', slug: 'bmw-7-series-gallery-fixture', title: 'BMW 7 Series (gallery)', model: ref('7-series', '7 Series'),
+    price: { ...base.price, amount: '61000', normalized: '61000' }, media,
+    seo: { ...base.seo, canonical: base.seo.canonical.replace('5-series', '7-series-gallery') } };
+})();
+const catalogListings = process.env.FIXTURE_MULTI_IMAGE === 'true' ? [multiImageListing, ...listings] : listings;
+
+// Catalog responses follow the query the storefront sends: car sets, make, model, body
+// type, fuel, transmission, drive, condition, city, price, year, mileage, options, tags,
+// exclusions, text, sort and offset paging (the whole of ListingsQuery).
+const matchesCarSet = (item, set) => {
+  const [make, models, years] = set.split(':');
+  // An empty make means any make (a year-only set, "::2021-2022"); models need a make.
+  if (make && item.make.slug !== make) return false;
+  if (make && models && !models.split(',').includes(item.model.slug)) return false;
+  const [from, to] = years ? years.split('-').map(Number) : [];
+  return !((from && item.year < from) || (to && item.year > to));
+};
+const sorters = {
+  price_asc: (a, b) => Number(a.price.normalized) - Number(b.price.normalized),
+  price_desc: (a, b) => Number(b.price.normalized) - Number(a.price.normalized),
+  year_desc: (a, b) => b.year - a.year,
+  year_asc: (a, b) => a.year - b.year,
+  mileage_asc: (a, b) => a.mileageKm - b.mileageKm,
+};
+const slugsOf = (list) => (list ?? []).map((entry) => entry.slug);
+const matchesExclusion = (item, exclusion) => {
+  const [make, models] = exclusion.split(':');
+  return item.make.slug === make && (!models || models.split(',').includes(item.model.slug));
+};
+function filterListings(params) {
+  const get = (name) => params.get(name) || undefined;
+  const all = (name) => [...params.getAll(name), ...params.getAll(`${name}[]`)].filter(Boolean);
+  const number = (name) => (get(name) === undefined ? undefined : Number(get(name)));
+  const carSets = all('car'), exclusions = all('exclude'), options = all('options'), tags = all('tags');
+  const [priceMin, priceMax, yearMin, yearMax, mileageMax] = ['priceMin', 'priceMax', 'yearMin', 'yearMax', 'mileageMax'].map(number);
+  const q = get('q')?.toLowerCase();
+  const price = (item) => Number(item.price.normalized);
+  const matching = catalogListings.filter((item) =>
+    (!get('make') || item.make.slug === get('make')) && (!get('model') || item.model.slug === get('model')) &&
+    (!get('bodyType') || item.bodyType.slug === get('bodyType')) && (!get('fuelType') || item.fuelType.slug === get('fuelType')) &&
+    (!get('transmission') || item.transmission.slug === get('transmission')) && (!get('driveType') || item.driveType.slug === get('driveType')) &&
+    (!get('condition') || item.condition === get('condition')) && (!get('city') || item.location.city === get('city')) &&
+    (carSets.length === 0 || carSets.some((set) => matchesCarSet(item, set))) && !exclusions.some((exclusion) => matchesExclusion(item, exclusion)) &&
+    (priceMin === undefined || price(item) >= priceMin) && (priceMax === undefined || price(item) <= priceMax) &&
+    (yearMin === undefined || item.year >= yearMin) && (yearMax === undefined || item.year <= yearMax) &&
+    (mileageMax === undefined || item.mileageKm <= mileageMax) &&
+    options.every((slug) => slugsOf(item.options).includes(slug)) && tags.every((slug) => slugsOf(item.tags).includes(slug)) &&
+    (!q || item.title.toLowerCase().includes(q)));
+  const sorted = sorters[get('sort')] ? [...matching].sort(sorters[get('sort')]) : matching;
+  const offset = Number(get('cursor')) || 0;
+  const limit = Number(get('limit')) || sorted.length;
+  const nextOffset = offset + limit;
+  return { items: sorted.slice(offset, nextOffset), total: sorted.length, nextCursor: nextOffset < sorted.length ? String(nextOffset) : null };
+}
+
+// A successful lead POST, so forms can be exercised end to end. The same Idempotency-Key
+// returns the same lead, like the real API; nothing leaves this process.
+const fixtureLeads = [];
+const leadIdsByKey = new Map();
+function acceptLead(req, res) {
+  let raw = '';
+  req.on('data', (chunk) => { raw += chunk; });
+  req.on('end', () => {
+    let body;
+    try { body = JSON.parse(raw); } catch { res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'Invalid JSON' })); return; }
+    if (!body.name || !body.phone) { res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ message: 'name and phone are required' })); return; }
+    const key = req.headers['idempotency-key'];
+    const existing = key && leadIdsByKey.get(key);
+    const lead = existing ?? { id: `fixture-lead-${fixtureLeads.length + 1}`, status: 'new' };
+    if (!existing) { fixtureLeads.push({ ...lead, type: body.type, listingId: body.listingId ?? null }); if (key) leadIdsByKey.set(key, lead); }
+    res.writeHead(201, { 'content-type': 'application/json' }); res.end(JSON.stringify(lead));
+  });
+}
 const adminUser = { id: '00000000-0000-4000-8000-000000000001', email: 'designer@fixture.invalid', role: 'admin', isActive: true, createdAt: '2026-10-14T12:00:00Z', updatedAt: '2026-10-14T12:00:00Z' };
 const adminListings = listings.map((item,index) => ({ ...item, id: `00000000-0000-4000-8000-${String(index+10).padStart(12,'0')}`, version: 1, priceAmount: item.price.amount, priceCurrency: item.price.currency, priceNormalized: item.price.normalized, createdAt: '2026-10-14T12:00:00Z', updatedAt: '2026-10-14T12:00:00Z', makeId: item.make.id, modelId: item.model.id, bodyTypeId: 'sedan', fuelTypeId: 'petrol', transmissionId: 'automatic', driveTypeId: 'awd', colorId: 'grey', locationCity: item.location.city, isNegotiable: false, sellerType: 'own', feeType: 'none', media: item.media.map(media => ({ ...media, status: 'ready', thumbUrl: media.originalUrl })) }));
 const lead = { id: '00000000-0000-4000-8000-000000000020', type: 'test_drive', name: 'Тестовий покупець', phone: '+380000000000', email: null, message: 'Хочу записатися на огляд автомобіля.', status: 'new', createdAt: '2026-10-14T12:00:00Z', listingId: adminListings[0].id, listing: { id: adminListings[0].id, slug: listings[0].slug, title: listings[0].title }, sourceUrl: 'http://localhost:3152', assigneeId: null, followUpAt: null };
@@ -47,7 +132,8 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
   url.pathname = url.pathname.replace('/fixture-v2', '');
   res.setHeader('access-control-allow-origin', 'http://localhost:3152');
-  res.setHeader('access-control-allow-headers', 'content-type, authorization');
+  res.setHeader('access-control-allow-headers', 'content-type, authorization, idempotency-key');
+  res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   // Only the isolated fixture login returns test credentials. No real account or data is modified.
   if (req.method === 'POST' && url.pathname === '/api/auth/login') {
@@ -58,7 +144,9 @@ const server = http.createServer((req, res) => {
       } catch { res.writeHead(400);res.end(); }
     }); return;
   }
+  if (req.method === 'POST' && url.pathname === '/api/leads') { acceptLead(req, res); return; }
   if (req.method !== 'GET') { res.writeHead(405); res.end('Read-only fixture data'); return; }
+  if (url.pathname === '/fixture/leads') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(fixtureLeads)); return; }
   if (url.pathname.startsWith('/images/')) {
     const file = path.basename(url.pathname);
     if (!examples.some((example) => example[6] === file)) { res.writeHead(404); res.end(); return; }
@@ -77,13 +165,13 @@ const server = http.createServer((req, res) => {
       fontPreset: 'default',
       features: { reviews: true, demoDisclaimer: process.env.FIXTURE_DEMO_DISCLAIMER === 'true' },
     },
-    '/api/branding': branding, '/api/listings': { items: listings, total: listings.length, nextCursor: null },
+    '/api/branding': branding, '/api/listings': filterListings(url.searchParams),
     '/api/collections': collections, '/api/reviews': reviews, '/api/stats': { available: 4, sold: 12, views: 240 },
     '/api/catalog/makes': [ref('bmw', 'BMW'), ref('audi', 'Audi')], '/api/catalog/models': examples.map(([make,makeName,model,modelName]) => ({ ...ref(model,modelName), makeId: make })),
     '/api/catalog/options': [], '/api/catalog/tags': [], '/api/catalog/body-types': [ref('sedan','Седан')],
     '/api/catalog/fuel-types': [ref('petrol','Бензин')], '/api/catalog/transmissions': [ref('automatic','Автомат')], '/api/catalog/drive-types': [ref('awd','Повний')], '/api/catalog/colors': [ref('grey','Сірий')],
   };
-  const listing = listings.find((item) => url.pathname === `/api/listings/${item.slug}`);
+  const listing = [...listings, multiImageListing].find((item) => url.pathname === `/api/listings/${item.slug}`);
   const collection = collections.find((item) => url.pathname === `/api/collections/${item.key}`);
   if (url.pathname === '/api/listings' && url.searchParams.get('q') === '__empty') { res.writeHead(200, {'content-type':'application/json'});res.end(JSON.stringify({items:[],total:0,nextCursor:null}));return; }
   const adminListing = adminListings.find(item=>url.pathname===`/api/admin/listings/${item.id}`);

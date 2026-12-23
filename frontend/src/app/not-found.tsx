@@ -1,22 +1,15 @@
-import { getTranslations } from 'next-intl/server';
-import { Button } from '@/components/ui/button';
+import { StorefrontFallback } from '@/components/theme/storefront-fallback';
+import { NotFoundContent } from './not-found-content';
 
-export default async function NotFound() {
-  const t = await getTranslations('errors');
+/**
+ * Storefront 404. Admin 404s never reach this file: Next 15 gives a server component no
+ * request path (only middleware could pass one), so the admin area answers its own
+ * misses with `(admin)/admin/not-found.tsx` and its `[...missing]` catch-all instead.
+ */
+export default function NotFound() {
   return (
-    <main className="cinematic-interior grid min-h-dvh place-items-center bg-bg text-ink">
-      <div className="w-full max-w-xl px-5 text-center">
-        <p className="text-label font-medium uppercase tracking-label-wide text-ink-3">404</p>
-        <h1 className="mt-4 font-heading text-hero font-medium text-ink">
-          {t('notFoundTitle')}
-        </h1>
-        <p className="mt-3 text-body-md text-ink-2">{t('notFoundBody')}</p>
-        <div className="mt-8 flex justify-center">
-          <Button as="link" href="/" variant="primary" size="lg">
-            {t('backHome')}
-          </Button>
-        </div>
-      </div>
-    </main>
+    <StorefrontFallback withThemeScript>
+      <NotFoundContent />
+    </StorefrontFallback>
   );
 }

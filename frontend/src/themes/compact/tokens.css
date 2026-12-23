@@ -1,1 +1,128 @@
-/* No token overrides: compact keeps the shared tokens, like current. */
+/* Quiz (#05): white canvas, warm ink, fine dividers and a terracotta signature.
+   Light is the default (also for pages served without data-theme); dark is a warm
+   walnut. Every text pair below was measured at 4.5:1 or more on bg, surface,
+   surface-2 and canvas in its mode.
+
+   --accent is deliberately left alone: it is the dealer's brand colour (branding CSS
+   on <html>), painted with --on-brand. The theme's own terracotta rides --lot-gold,
+   the shared "bespoke accent ink" token, so the dealer's colour is never replaced.
+   Shared accent-filled controls write in --on-accent, so it follows --on-brand: the ink
+   the branding CSS measured against the dealer's colour in each mode (a fixed white
+   fails on a light dark-mode accent). The 404 is the exception, see the end. */
+
+:root body:has([data-storefront-theme='compact']) {
+  --bg: 255 255 255;
+  --canvas: 244 240 234;
+  --surface: 255 255 255;
+  --surface-2: 249 247 244;
+  --surface-warm: 248 245 240;
+
+  --ink: 28 25 23;
+  --ink-2: 84 77 71;
+  --ink-3: 105 97 90;
+
+  --line: 231 226 219;
+  --line-input: 138 128 118;
+  --line-strong: 200 192 182;
+  --line-hover: 28 25 23;
+
+  /* Terracotta: 6.2:1 on white as text, and white on it as a filled button. */
+  --lot-gold: 164 66 46;
+  --on-accent: var(--on-brand);
+  --focus: 164 66 46;
+
+  --ok: 22 112 62;
+  --ok-bg: 232 245 237;
+  --warn: 138 89 0;
+  --warn-strong: 138 89 0;
+  --danger: 170 58 48;
+  --danger-bg: 252 236 233;
+  --danger-line: 236 196 189;
+  --ratelimit: 122 83 10;
+  --ratelimit-2: 122 83 10;
+  --ratelimit-bg: 252 246 232;
+  --ratelimit-line: 230 210 166;
+
+  --ph-a: 243 239 233;
+  --ph-b: 232 226 218;
+  --ph-glyph: 200 191 180;
+  --skeleton: 238 234 228;
+  --skeleton-hi: 247 244 240;
+
+  --shadow: 28 25 23;
+
+  --radius-chip: 3px;
+  --radius-btn: 4px;
+  --radius-input: 4px;
+  --radius-default: 4px;
+  --radius-card: 4px;
+  --radius-window: 4px;
+  --radius-hero: 4px;
+  --radius-sheet: 12px;
+}
+
+:root[data-theme='dark'] body:has([data-storefront-theme='compact']) {
+  --bg: 24 22 20;
+  --canvas: 18 17 15;
+  --surface: 32 29 27;
+  --surface-2: 28 26 24;
+  --surface-warm: 30 27 25;
+
+  --ink: 245 241 235;
+  --ink-2: 192 184 174;
+  --ink-3: 168 159 149;
+
+  --line: 52 48 44;
+  --line-input: 118 109 100;
+  --line-strong: 92 85 78;
+  --line-hover: 245 241 235;
+
+  /* Light terracotta: 7.3:1 on surface; the dark bg on it reads at 7.9:1. */
+  --lot-gold: 234 150 126;
+  --on-accent: var(--on-brand);
+  --focus: 234 150 126;
+
+  --ok: 125 206 155;
+  --ok-bg: 22 48 34;
+  --warn: 236 182 100;
+  --warn-strong: 236 182 100;
+  --danger: 242 145 132;
+  --danger-bg: 60 30 26;
+  --danger-line: 110 58 50;
+  --ratelimit: 236 196 120;
+  --ratelimit-2: 236 196 120;
+  --ratelimit-bg: 48 38 20;
+  --ratelimit-line: 104 84 44;
+
+  --ph-a: 40 36 33;
+  --ph-b: 30 27 25;
+  --ph-glyph: 84 77 70;
+  --skeleton: 40 36 33;
+  --skeleton-hi: 50 46 42;
+
+  --shadow: 0 0 0;
+}
+
+/* The shared high-contrast rules are weaker than the rules above, so the theme says
+   for itself what more contrast means: tertiary ink and dividers become secondary ink. */
+@media (prefers-contrast: more) {
+  :root body:has([data-storefront-theme='compact']) {
+    --ink-3: var(--ink-2);
+    --line: var(--ink-2);
+    --line-strong: var(--ink-2);
+  }
+}
+
+/* The 404 and the error page render no shell, so their shared primary button is the
+   theme's call to action: terracotta with surface ink, like the shell's signature
+   button. Hover is the terracotta at 90% over bg, as that button's hover; white on it
+   reads at 5.1:1, the dark surface on the dark one at 6.1:1. */
+:root body:has([data-storefront-theme='compact']) [data-storefront-fallback] {
+  --accent: var(--lot-gold);
+  --accent-hover: 173 85 67;
+  --on-accent: var(--surface);
+}
+
+:root[data-theme='dark'] body:has([data-storefront-theme='compact']) [data-storefront-fallback] {
+  --accent-hover: 213 137 115;
+}

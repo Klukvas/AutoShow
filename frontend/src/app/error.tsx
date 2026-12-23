@@ -1,7 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { isAdminPath } from '@/components/theme/admin-path';
+import { EnsureThemeAttribute } from '@/components/theme/ensure-theme-attribute';
+import { StorefrontFallback } from '@/components/theme/storefront-fallback';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -27,21 +31,24 @@ import { Button } from '@/components/ui/button';
  * issuing a new RSC request, so a server-side throw in `(public)/layout.tsx`
  * would replay the same failure even after the API has recovered. Only a
  * fresh document — and with it a new RSC render on the server — can succeed.
+ *
+ * Under /admin the storefront theme wrapper is skipped so the admin keeps its cinematic
+ * look in every build; only the saved light/dark mode is applied.
  */
-export default function AppError({
-  // Intentionally unused props, kept for the Next error-boundary contract.
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function AppError(
+  {
+    // Intentionally unused props, kept for the Next error-boundary contract.
+  }: {
+    error: Error & { digest?: string };
+    reset: () => void;
+  },
+) {
   const t = useTranslations('errors');
+  const pathname = usePathname();
 
-  return (
+  const content = (
     <main className="grid min-h-dvh place-items-center bg-bg px-5 text-ink">
-      <div
-        role="alert"
-        className="mx-auto flex max-w-lg flex-col items-center py-16 text-center"
-      >
+      <div role="alert" className="mx-auto flex max-w-lg flex-col items-center py-16 text-center">
         <span
           aria-hidden
           className="flex h-14 w-14 items-center justify-center rounded-input bg-danger-bg text-xl font-medium text-danger"
@@ -62,4 +69,14 @@ export default function AppError({
       </div>
     </main>
   );
+
+  if (isAdminPath(pathname)) {
+    return (
+      <>
+        <EnsureThemeAttribute />
+        {content}
+      </>
+    );
+  }
+  return <StorefrontFallback>{content}</StorefrontFallback>;
 }
